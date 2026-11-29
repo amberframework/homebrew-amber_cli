@@ -31,6 +31,12 @@ env:
   COMPILER_TAP: crimson-knight/agent-crystal
   COMPILER_TAP_COMMIT: a6188b33f6ac74bbc3230bf0b535bd872ff9f092
   COMPILER: crimson-knight/agent-crystal/agent-crystal
+  # qemu-x86_64 user mode runs each x86_64 Linux bottle on a baseline CPU model
+  # (scripts/check_bottle_cpu_baseline.rb). Ubuntu 24.04 release-pocket package, pinned
+  # by version and sha256.
+  QEMU_DEB_URL: https://archive.ubuntu.com/ubuntu/pool/universe/q/qemu/qemu-user-static_8.2.2+ds-0ubuntu1_amd64.deb
+  QEMU_DEB_SHA256: 83ad62bfe0e28a5645cb6a40d8b99e7a629fdac9e1a9cea9949d1c59a01322c7
+  QEMU_CPU: qemu64
 
 jobs:
   build:
@@ -110,6 +116,23 @@ jobs:
           brew postinstall "$FORMULA"
           brew test "$FORMULA"
 
+      - name: Install the pinned qemu-x86_64
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          curl --fail --location --silent --show-error --retry 3 --output "$RUNNER_TEMP/qemu-user-static.deb" "$QEMU_DEB_URL"
+          echo "$QEMU_DEB_SHA256  $RUNNER_TEMP/qemu-user-static.deb" | sha256sum --check --strict
+          dpkg-deb -x "$RUNNER_TEMP/qemu-user-static.deb" "$RUNNER_TEMP/qemu"
+          "$RUNNER_TEMP/qemu/usr/bin/qemu-x86_64-static" --version | head -1
+          objdump --version | head -1
+      
+      - name: Prove the bottle runs on the baseline CPU (Linux x86_64)
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          for NAME in ${{ matrix.formula }}; do
+            ruby scripts/check_bottle_cpu_baseline.rb --qemu "$RUNNER_TEMP/qemu/usr/bin/qemu-x86_64-static" \
+              --cpu "$QEMU_CPU" "$NAME" "$(brew --cellar "$FORMULA")/$(brew list --versions "$FORMULA" | cut -d" " -f2)"
+          done
+      
       - name: Keep the bottle
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:

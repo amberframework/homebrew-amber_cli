@@ -6,14 +6,7 @@ class AmberCli < Formula
   # its contents equal that tree.
   sha256 "15b543320d3a7993bc7d3d05a224b097525f0fd86a0eabbe16cb655d43c38710"
   license "MIT"
-
-  bottle do
-    root_url "https://github.com/amberframework/homebrew-amber_cli/releases/download/amber_cli-2.0.19"
-    rebuild 1
-    sha256               arm64_tahoe:  "03f4e1d08bea20151cf2f96941618f01a9c9e4d07ce94e113fcdd38d565f726e"
-    sha256 cellar: :any, arm64_linux:  "d14bea2fa1076ff2664f478a6e95de8cd9969148656c117c6f85ab1902adb49f"
-    sha256 cellar: :any, x86_64_linux: "3b982f5cc4b4cc390130beb10842939088c5023dd1d6d8ebbf97c7f3248380ac"
-  end
+  revision 1
 
   # amber and amber-lsp build with the AgentC compiler, and amber-lsp runs it to index projects.
   # Built with agent-crystal 1.22.3-incremental-7 (tap commit a6188b33f6ac).
@@ -34,6 +27,11 @@ class AmberCli < Formula
     ENV["PWD"] = buildpath.to_s
     ENV["SHARDS_CACHE_PATH"] = (buildpath/".minecart-cache").to_s
     ENV["CRYSTAL_CACHE_DIR"] = (buildpath/".crystal-cache").to_s
+    # A bottle runs on every machine of its architecture, so a bottle build targets the
+    # baseline CPU: crystal-alpha otherwise tunes code for the build machine
+    # (crimson-knight/crystal#125), and an x86_64 bottle built on a runner with AVX-512
+    # stopped with SIGILL elsewhere. Beryl still picks faster paths at run time.
+    ENV["CRYSTAL_OPTS"] = "--mcpu #{bottle_baseline_cpu}" if build.bottle?
     # The source archive has no git checkout, so the formula names the commit amber-lsp reports.
     ENV["AMBER_CLI_BUILD_COMMIT"] = "4da80e0beb5f"
     # --frozen installs exactly shard.lock and verifies each shard's SHA-256 checksum.
@@ -72,6 +70,16 @@ class AmberCli < Formula
       to PATH:
         echo 'export PATH="#{formula_opt_bin("libpq")}:$PATH"' >> ~/.zshrc
     EOS
+  end
+
+  def bottle_baseline_cpu
+    if OS.mac?
+      "apple-m1"
+    elsif Hardware::CPU.arm?
+      "generic"
+    else
+      "x86-64"
+    end
   end
 
   def crystal_alpha

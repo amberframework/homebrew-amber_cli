@@ -7,15 +7,7 @@ class Minecart < Formula
   version "2025.11.25.10"
   sha256 "fc6727f031031eef05da54054a331c8dc004f8fef23878a30f6d43f77c53e671"
   license "Apache-2.0"
-  revision 2
-
-  bottle do
-    root_url "https://github.com/amberframework/homebrew-amber_cli/releases/download/minecart-2025.11.25.10_2"
-    rebuild 1
-    sha256 cellar: :any_skip_relocation, arm64_tahoe:  "2a3427f6c9cf8376975ab3049a551d1c8208dbf5eda4ad1d3719d383ac75649b"
-    sha256 cellar: :any,                 arm64_linux:  "df7c19ffe88a11f2d1a023322426942df3ddc9fbd3f8ca20e85058626c65e3ba"
-    sha256 cellar: :any,                 x86_64_linux: "d603a467eb48e98820f46bb4c32d0463ccf144c1c41b68662a42aac31f67fadc"
-  end
+  revision 3
 
   # Minecart builds with the AgentC compiler and runs it to read the Crystal
   # version and to build shard executables. Its Mica and Beryl stand in for
@@ -31,11 +23,26 @@ class Minecart < Formula
     # Crystal programs trust $PWD for Dir.current; Homebrew can keep a caller's $PWD it may not read.
     ENV["PWD"] = buildpath.to_s
     ENV["CRYSTAL_CACHE_DIR"] = (buildpath/".crystal-cache").to_s
+    # A bottle runs on every machine of its architecture, so a bottle build targets the
+    # baseline CPU: crystal-alpha otherwise tunes code for the build machine
+    # (crimson-knight/crystal#125), and an x86_64 bottle built on a runner with AVX-512
+    # stopped with SIGILL elsewhere. Beryl still picks faster paths at run time.
+    ENV["CRYSTAL_OPTS"] = "--mcpu #{bottle_baseline_cpu}" if build.bottle?
     system "make", "bin/minecart", "bin/shards-alpha", "release=1", "CRYSTAL=#{crystal_alpha}"
     libexec.install "bin/minecart", "bin/shards-alpha"
     # Minecart runs $CRYSTAL, so each command defaults it to the AgentC compiler.
     %w[minecart shards-alpha].each do |command_name|
       (bin/command_name).write_env_script libexec/command_name, CRYSTAL: "${CRYSTAL:-#{crystal_alpha}}"
+    end
+  end
+
+  def bottle_baseline_cpu
+    if OS.mac?
+      "apple-m1"
+    elsif Hardware::CPU.arm?
+      "generic"
+    else
+      "x86-64"
     end
   end
 

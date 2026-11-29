@@ -28,6 +28,12 @@ env:
   COMPILER_TAP: crimson-knight/agent-crystal
   COMPILER_TAP_COMMIT: a6188b33f6ac74bbc3230bf0b535bd872ff9f092
   COMPILER: crimson-knight/agent-crystal/agent-crystal
+  # qemu-x86_64 user mode runs each x86_64 Linux bottle on a baseline CPU model
+  # (scripts/check_bottle_cpu_baseline.rb). Ubuntu 24.04 release-pocket package, pinned
+  # by version and sha256.
+  QEMU_DEB_URL: https://archive.ubuntu.com/ubuntu/pool/universe/q/qemu/qemu-user-static_8.2.2+ds-0ubuntu1_amd64.deb
+  QEMU_DEB_SHA256: 83ad62bfe0e28a5645cb6a40d8b99e7a629fdac9e1a9cea9949d1c59a01322c7
+  QEMU_CPU: qemu64
 
 jobs:
   verify:
@@ -48,6 +54,15 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: ${{ inputs.ref || 'main' }}
+
+      # The baseline gate comes from this workflow's own commit, so a run against an
+      # older tap commit still checks that commit's bottles with the current gate.
+      - name: Check out the baseline gate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: gate
+          sparse-checkout: scripts
 
       - name: Set up Homebrew
         uses: Homebrew/actions/setup-homebrew@4790763c0a3ba4036f72634dc079c4a7dfcd4878
@@ -81,6 +96,23 @@ jobs:
             test "$POURED" = "true"
           done
 
+      - name: Install the pinned qemu-x86_64
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          curl --fail --location --silent --show-error --retry 3 --output "$RUNNER_TEMP/qemu-user-static.deb" "$QEMU_DEB_URL"
+          echo "$QEMU_DEB_SHA256  $RUNNER_TEMP/qemu-user-static.deb" | sha256sum --check --strict
+          dpkg-deb -x "$RUNNER_TEMP/qemu-user-static.deb" "$RUNNER_TEMP/qemu"
+          "$RUNNER_TEMP/qemu/usr/bin/qemu-x86_64-static" --version | head -1
+          objdump --version | head -1
+      
+      - name: Prove the bottle runs on the baseline CPU (Linux x86_64)
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          for NAME in minecart amber_cli; do
+            ruby "$GITHUB_WORKSPACE/gate/scripts/check_bottle_cpu_baseline.rb" --qemu "$RUNNER_TEMP/qemu/usr/bin/qemu-x86_64-static" \
+              --cpu "$QEMU_CPU" "$NAME" "$(brew --cellar "$TAP/$NAME")/$(brew list --versions "$TAP/$NAME" | cut -d" " -f2)"
+          done
+      
       - name: Smoke test and formula tests
         run: |
           minecart --version
