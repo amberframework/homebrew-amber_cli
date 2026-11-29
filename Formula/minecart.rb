@@ -47,6 +47,7 @@ class Minecart < Formula
   # crystal-alpha tunes a build to the CPU it runs on unless --mcpu names one, so a
   # bottle built on one runner could stop with SIGILL on an older CPU. Bottles target
   # each platform's baseline: Apple M1 on macOS, x86-64 (v1) and ARMv8.0 on Linux.
+  # A build from source uses the same baseline, so it behaves like the bottle.
   def baseline_cpu
     return "apple-m1" if OS.mac?
 
