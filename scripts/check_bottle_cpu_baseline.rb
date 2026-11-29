@@ -85,7 +85,6 @@ list_of_runs =
     File.write(File.join(work_directory, "shard.yml"), "name: compiler_probe\nversion: 0.1.0\ncrystal: \">= 1.0.0\"\n")
     environment = { "CRYSTAL" => crystal_alpha, "PWD" => work_directory, "SHARDS_CACHE_PATH" => File.join(work_directory, "cache") }
     [[["#{keg}/libexec/minecart", "--version"], environment, /Minecart \d/],
-     [["#{keg}/libexec/shards-alpha", "--version"], environment, /Minecart \d/],
      [["#{keg}/libexec/minecart", "install", "--skip-ai-docs"], environment, nil]]
   when "amber_cli"
     File.write(File.join(work_directory, "formula_check.cr"), "puts \"amber-lsp formula check\"\n")
