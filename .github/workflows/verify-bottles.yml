@@ -83,15 +83,15 @@ jobs:
 
       # crystal-alpha tunes a build to its host CPU unless --mcpu names one; the
       # formulae pass each platform's baseline. This step proves the poured Linux
-      # binaries run on a baseline CPU: qemu-user emulates a Core 2 Duo (Homebrew's
-      # x86_64 bottle floor, which the homebrew-core libraries the kegs load are built
-      # for; no SSE4, POPCNT, AVX or AVX-512; above the formulae's --mcpu x86-64)
-      # or a Cortex-A53 (ARMv8.0 plus its crypto and
-      # CRC extensions, which Beryl detects at run time before it uses them), so an
-      # instruction past the baseline stops the binary with SIGILL and fails the job.
-      # qemu comes from Ubuntu 24.04's qemu-user-static 1:8.2.2+ds-0ubuntu1.18,
-      # pinned by sha256. shards-alpha is a shell script that runs minecart, so the
-      # minecart binary covers it.
+      # binaries run on a baseline CPU. qemu-user emulates a Core 2 Duo on x86_64:
+      # Homebrew's x86_64 bottle floor, which the homebrew-core libraries the kegs
+      # load are built for, with no SSE4, POPCNT, AVX or AVX-512, and above the
+      # formulae's --mcpu x86-64. On arm64 it emulates a Cortex-A53: ARMv8.0 plus its
+      # crypto and CRC extensions, which Beryl detects at run time before it uses
+      # them. An instruction past the baseline stops the binary with SIGILL and fails
+      # the job. qemu comes from Ubuntu 24.04's qemu-user-static
+      # 1:8.2.2+ds-0ubuntu1.18, pinned by sha256. shards-alpha is a shell script that
+      # runs minecart, so the minecart binary covers it.
       - name: Run the poured binaries on a baseline CPU
         if: runner.os == 'Linux'
         run: |
