@@ -1,7 +1,7 @@
 name: Verify bottles
 
 # Installs minecart and amber_cli on main from their published bottles on macOS
-# 26, requires Homebrew to have poured each bottle (downloaded and checked
+# 26 and on Linux arm64 and x86_64, requires Homebrew to have poured each bottle (downloaded and checked
 # against the sha256 in the formula), and runs each formula test.
 # The Bottles workflow calls it after publishing; run it by hand any time:
 #   gh workflow run verify-bottles.yml -R amberframework/homebrew-amber_cli --ref main
@@ -40,6 +40,8 @@ jobs:
       matrix:
         os:
           - macos-26
+          - ubuntu-24.04-arm
+          - ubuntu-24.04
     steps:
       - name: Check out the published tap
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
