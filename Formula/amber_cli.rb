@@ -10,6 +10,9 @@ class AmberCli < Formula
   # Built with agent-crystal 1.22.3-incremental-7 (tap commit a6188b33f6ac).
   # scripts/sync_downstreams.rb (crimson-knight/homebrew-agent-crystal) raises the revision when agent-crystal moves.
   depends_on "crimson-knight/agent-crystal/agent-crystal"
+  # No binary links libpq. `amber database connect` runs `psql` for a PostgreSQL app
+  # (src/amber_cli/commands/database.cr); libpq provides it. libpq is keg-only, so
+  # that psql is at $(brew --prefix libpq)/bin/psql and is found only when it is on PATH.
   depends_on "libpq"
   depends_on "minecart"
 
@@ -75,11 +78,11 @@ class AmberCli < Formula
     assert_match "commit: 29afae38c14f82c61084dbf88cd0f2b8db169afd # v0.41.0", shard
     assert_match "require_exact: true", policy
 
-    # amber links no OpenSSL and no C SQLite (migrations run on Grant's own engine);
-    # amber-lsp links no OpenSSL.
+    # amber links no OpenSSL, no C SQLite (migrations run on Grant's own engine) and no
+    # libpq; amber-lsp links no OpenSSL and no libpq.
     library_listing = OS.mac? ? "otool -L" : "ldd"
-    refute_match(/libssl|libcrypto|libsqlite3/, shell_output("#{library_listing} #{bin}/amber"))
-    refute_match(/libssl|libcrypto/, shell_output("#{library_listing} #{bin}/amber-lsp"))
+    refute_match(/libssl|libcrypto|libsqlite3|libpq/, shell_output("#{library_listing} #{bin}/amber"))
+    refute_match(/libssl|libcrypto|libpq/, shell_output("#{library_listing} #{bin}/amber-lsp"))
 
     ENV.prepend_path "PATH", crystal_alpha.dirname
 
