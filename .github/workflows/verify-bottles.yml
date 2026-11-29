@@ -64,6 +64,10 @@ jobs:
           path: gate
           sparse-checkout: scripts
 
+      # Set up Homebrew cleans the workspace, so the gate waits in the runner's temp folder.
+      - name: Keep the baseline gate
+        run: cp gate/scripts/check_bottle_cpu_baseline.rb "$RUNNER_TEMP/"
+
       - name: Set up Homebrew
         uses: Homebrew/actions/setup-homebrew@4790763c0a3ba4036f72634dc079c4a7dfcd4878
 
@@ -109,7 +113,7 @@ jobs:
         if: matrix.os == 'ubuntu-24.04'
         run: |
           for NAME in minecart amber_cli; do
-            ruby "$GITHUB_WORKSPACE/gate/scripts/check_bottle_cpu_baseline.rb" --qemu "$RUNNER_TEMP/qemu/usr/bin/qemu-x86_64-static" \
+            ruby "$RUNNER_TEMP/check_bottle_cpu_baseline.rb" --qemu "$RUNNER_TEMP/qemu/usr/bin/qemu-x86_64-static" \
               --cpu "$QEMU_CPU" "$NAME" "$(brew --cellar "$TAP/$NAME")/$(brew list --versions "$TAP/$NAME" | cut -d" " -f2)"
           done
       
