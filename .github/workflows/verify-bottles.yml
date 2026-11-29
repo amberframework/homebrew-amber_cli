@@ -105,6 +105,10 @@ jobs:
           dpkg-deb -x "$DEB" "$RUNNER_TEMP/qemu"
           RUN_ON_BASELINE="$RUNNER_TEMP/qemu/usr/bin/$QEMU -cpu $CPU"
           PREFIX="$(brew --prefix)"
+          # Controls: the emulator and Homebrew's loader chain run on the baseline CPU,
+          # so a SIGILL below comes from the binary under test.
+          $RUN_ON_BASELINE /bin/true
+          $RUN_ON_BASELINE "$PREFIX/opt/agent-crystal/libexec/agent-crystal-bin" --version
           $RUN_ON_BASELINE "$PREFIX/opt/minecart/libexec/minecart" --version
           $RUN_ON_BASELINE "$PREFIX/opt/minecart/libexec/shards-alpha" --version
           $RUN_ON_BASELINE "$PREFIX/opt/amber_cli/bin/amber" --version
