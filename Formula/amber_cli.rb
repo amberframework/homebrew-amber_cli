@@ -56,8 +56,12 @@ class AmberCli < Formula
 
   def caveats
     <<~EOS
-      `amber database connect` on a PostgreSQL app runs psql from libpq, which
-      Homebrew keeps off PATH. To use it, add libpq to PATH:
+      `amber database connect` runs psql for a PostgreSQL app and sqlite3 for a
+      SQLite app. macOS includes sqlite3. On Linux, install it with
+      `brew install sqlite` or the system package.
+
+      psql comes from libpq, which Homebrew keeps off PATH. To use it, add libpq
+      to PATH:
         echo 'export PATH="#{formula_opt_bin("libpq")}:$PATH"' >> ~/.zshrc
     EOS
   end
