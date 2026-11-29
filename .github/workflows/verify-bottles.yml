@@ -83,8 +83,10 @@ jobs:
 
       # crystal-alpha tunes a build to its host CPU unless --mcpu names one; the
       # formulae pass each platform's baseline. This step proves the poured Linux
-      # binaries run on that baseline: qemu-user emulates x86-64 v1 (qemu64 without
-      # SSE3, CMPXCHG16B and LAHF/SAHF) or a Cortex-A53 (ARMv8.0 plus its crypto and
+      # binaries run on a baseline CPU: qemu-user emulates a Core 2 Duo (Homebrew's
+      # x86_64 bottle floor, which the homebrew-core libraries the kegs load are built
+      # for; no SSE4, POPCNT, AVX or AVX-512; above the formulae's --mcpu x86-64)
+      # or a Cortex-A53 (ARMv8.0 plus its crypto and
       # CRC extensions, which Beryl detects at run time before it uses them), so an
       # instruction past the baseline stops the binary with SIGILL and fails the job.
       # qemu comes from Ubuntu 24.04's qemu-user-static 1:8.2.2+ds-0ubuntu1.18,
@@ -95,7 +97,7 @@ jobs:
         run: |
           case "$(uname -m)" in
             x86_64)
-              DEB_ARCH=amd64 QEMU=qemu-x86_64-static CPU=qemu64,-pni,-cx16,-lahf-lm
+              DEB_ARCH=amd64 QEMU=qemu-x86_64-static CPU=core2duo
               DEB_SHA256=5bb397f66063efa349f6fd5cb3b68cd96f29edd0994e4ba5115cf0859a716bf0 ;;
             aarch64)
               DEB_ARCH=arm64 QEMU=qemu-aarch64-static CPU=cortex-a53
