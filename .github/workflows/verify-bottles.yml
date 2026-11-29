@@ -29,14 +29,15 @@ env:
   COMPILER_TAP_COMMIT: a6188b33f6ac74bbc3230bf0b535bd872ff9f092
   COMPILER: crimson-knight/agent-crystal/agent-crystal
   # qemu user mode runs each Linux bottle on its architecture's oldest CPU model
-  # (scripts/check_bottle_cpu_baseline.rb): qemu64 (x86-64 baseline) and cortex-a53
-  # (Armv8.0-A). qemu-user-static 8.2.2+ds-0ubuntu1 from the Ubuntu 24.04 release pocket,
-  # pinned by version and sha256 (each matches the noble Packages index).
+  # (scripts/check_bottle_cpu_baseline.rb): core2duo (Homebrew's x86_64 floor, :core2) and
+  # cortex-a53 (Armv8.0-A). The static scan of the keg holds x86_64
+  # to the x86-64 floor. qemu-user-static 8.2.2+ds-0ubuntu1 from the Ubuntu 24.04 release
+  # pocket, pinned by version and sha256 (each matches the noble Packages index).
   QEMU_AMD64_DEB_URL: https://archive.ubuntu.com/ubuntu/pool/universe/q/qemu/qemu-user-static_8.2.2+ds-0ubuntu1_amd64.deb
   QEMU_AMD64_DEB_SHA256: 83ad62bfe0e28a5645cb6a40d8b99e7a629fdac9e1a9cea9949d1c59a01322c7
   QEMU_ARM64_DEB_URL: https://ports.ubuntu.com/ubuntu-ports/pool/universe/q/qemu/qemu-user-static_8.2.2+ds-0ubuntu1_arm64.deb
   QEMU_ARM64_DEB_SHA256: b43890498d911499d19ef029884734562b018234eb76acbafbb81ee5078423ad
-  QEMU_X86_64_CPU: qemu64
+  QEMU_X86_64_CPU: core2duo
   QEMU_AARCH64_CPU: cortex-a53
 
 jobs:

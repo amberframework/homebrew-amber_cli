@@ -12,10 +12,15 @@
 #      formula's own source with its locked shards (fetched and checked by sha256 and
 #      shard.lock). On x86-64, Beryl's inlined AVX2 table select must also sit behind a
 #      ProcessorFeatures::HAS_AVX2 branch.
-#   2. Run: the formula's commands run under qemu user mode with a baseline CPU model
-#      (x86-64: qemu64, which has no SSSE3, SSE4, POPCNT, AVX or BMI; arm64: cortex-a53,
-#      an Armv8.0-A core without LSE, RCPC, dotprod or SVE). Each must exit with its
-#      expected status and print its expected output; a signal always fails.
+#   2. Run: the formula's commands run under qemu user mode with the oldest CPU model
+#      the bottle serves (x86-64: core2duo, Homebrew's own x86_64 floor, hardware.rb
+#      INTEL_64BIT_OLDEST_CPU = :core2, with SSSE3 but no SSE4, POPCNT, AVX or BMI, since
+#      the bottles load homebrew-core libraries such as libpq built for that floor;
+#      arm64: cortex-a53, an Armv8.0-A core without LSE, RCPC, dotprod or SVE). Two
+#      controls run first: /bin/true and agent-crystal-bin --version (built by upstream
+#      Crystal, loading homebrew-core's llvm@21 and others). A failing control points at
+#      qemu or the loader chain rather than at the bottle. Each command must exit with
+#      its expected status and print its expected output; a signal always fails.
 #   3. TLS probe (minecart): `minecart audit`, under the same emulator, makes a real TLS
 #      1.3 handshake to a Beryl server started here in place of api.osv.dev. The server
 #      offers only P-256 and a P-256 ECDSA certificate signed by an RSA-2048 CA, so the
@@ -172,6 +177,14 @@ unless is_macos
     else
       abort "no qemu commands are listed for #{formula_name}"
     end
+  # Controls: the emulator and the loader chain on this CPU model, apart from the bottle.
+  list_of_control_problems = []
+  check_run(qemu, cpu_model, ["/bin/true"], run_directory, {}, nil, [0], list_of_control_problems)
+  check_run(qemu, cpu_model, [File.join(compiler_prefix, "libexec", "agent-crystal-bin"), "--version"], run_directory, {},
+            /Crystal \d/, [0], list_of_control_problems)
+  unless list_of_control_problems.empty?
+    list_of_problems << "a control failed under #{cpu_model} (#{list_of_control_problems.join("; ")}): qemu or the loader chain, not the bottle, is the cause"
+  end
   list_of_runs.each do |list_of_command_words, environment, expected_output, subdirectory, list_of_exit_statuses|
     directory = subdirectory ? File.join(run_directory, subdirectory) : run_directory
     check_run(qemu, cpu_model, list_of_command_words, directory, environment, expected_output, list_of_exit_statuses || [0], list_of_problems)
