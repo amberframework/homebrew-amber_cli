@@ -2,7 +2,8 @@ class AmberCli < Formula
   desc "Command-line tool and LSP for the Amber web framework (Crystal)"
   homepage "https://amberframework.org"
   url "https://github.com/amberframework/amber_cli/releases/download/v2.0.19/amber_cli-source-2.0.19.tar.gz"
-  # Published asset of CLI tag v2.0.19 (commit 4da80e0beb5fad6c7e9cafcc02807f996bd59855); its contents equal that tree.
+  # Published asset of CLI tag v2.0.19 (commit 4da80e0beb5fad6c7e9cafcc02807f996bd59855);
+  # its contents equal that tree.
   sha256 "15b543320d3a7993bc7d3d05a224b097525f0fd86a0eabbe16cb655d43c38710"
   license "MIT"
 
@@ -12,7 +13,7 @@ class AmberCli < Formula
   depends_on "crimson-knight/agent-crystal/agent-crystal"
   # No binary links libpq. `amber database connect` runs `psql` for a PostgreSQL app
   # (src/amber_cli/commands/database.cr); libpq provides it. libpq is keg-only, so
-  # that psql is at $(brew --prefix libpq)/bin/psql and is found only when it is on PATH.
+  # the caveats say how to put its bin on PATH.
   depends_on "libpq"
   depends_on "minecart"
 
@@ -53,6 +54,14 @@ class AmberCli < Formula
                            writable_paths: ["{{pkgshare}}"]
   end
 
+  def caveats
+    <<~EOS
+      `amber database connect` on a PostgreSQL app runs psql from libpq, which
+      Homebrew keeps off PATH. To use it, add libpq to PATH:
+        echo 'export PATH="#{formula_opt_bin("libpq")}:$PATH"' >> ~/.zshrc
+    EOS
+  end
+
   def crystal_alpha
     formula_opt_bin("crimson-knight/agent-crystal/agent-crystal")/"crystal-alpha"
   end
@@ -65,7 +74,8 @@ class AmberCli < Formula
                  shell_output("#{bin}/amber-lsp --version")
     assert_match "Minecart 2025.11.25.10", shell_output("#{formula_opt_bin("minecart")}/minecart --version")
     checksum_path = pkgshare/"checksums.txt"
-    assert_equal "#{(bin/"amber-lsp").sha256}  amber-lsp\n", checksum_path.read
+    amber_lsp_sha256 = (bin/"amber-lsp").sha256
+    assert_equal "#{amber_lsp_sha256}  amber-lsp\n", checksum_path.read
     api_card_path = pkgshare/"api/crystal.yml"
     assert_path_exists api_card_path
     assert_equal "80bf5dff1c453a94d91da83c0f99a093a2997f8070b6a04af4b02b8c03cd454d", api_card_path.sha256
