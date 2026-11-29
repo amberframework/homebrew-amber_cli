@@ -49,7 +49,7 @@ jobs:
     - name: Install the AgentC compiler from its bottle
       env:
         COMPILER_TAP: crimson-knight/agent-crystal
-        COMPILER_TAP_COMMIT: c1f592484db8518067139e33733a4adf5a2e652a
+        COMPILER_TAP_COMMIT: a6188b33f6ac74bbc3230bf0b535bd872ff9f092
       run: |
         if [ "$RUNNER_OS" = "Linux" ]; then
           eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
@@ -99,8 +99,19 @@ jobs:
         otool -L "$(command -v amber)"
         otool -L "$(command -v amber-lsp)"
         ! otool -L "$(command -v amber)" "$(command -v amber-lsp)" | grep -F 'openssl@1.1'
-        # Amber CLI 2.0.19 links no OpenSSL and no C SQLite.
+        # Amber CLI 2.0.19 links no OpenSSL and no C SQLite; amber-lsp links no OpenSSL.
         ! otool -L "$(command -v amber)" | grep -E 'libssl|libcrypto|libsqlite3'
+        ! otool -L "$(command -v amber-lsp)" | grep -E 'libssl|libcrypto'
+
+    - name: Verify Linux runtime linkage
+      if: runner.os == 'Linux'
+      run: |
+        eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+        ldd "$(command -v amber)"
+        ldd "$(command -v amber-lsp)"
+        # Amber CLI 2.0.19 links no OpenSSL and no C SQLite; amber-lsp links no OpenSSL.
+        ! ldd "$(command -v amber)" | grep -E 'libssl|libcrypto|libsqlite3'
+        ! ldd "$(command -v amber-lsp)" | grep -E 'libssl|libcrypto'
 
     - name: Scaffold and Build Web App
       run: |

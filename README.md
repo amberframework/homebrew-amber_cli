@@ -19,7 +19,7 @@ the tap leaves the formula revision unpinned.
 
 The formula installs Amber CLI 2.0.19, `amber-lsp`, Minecart 2025.11.25.10, the
 AgentC Crystal compiler (`crimson-knight/agent-crystal`, which provides
-`crystal-alpha`), and the required OpenSSL and PostgreSQL libraries.
+`crystal-alpha`), and the PostgreSQL client library.
 On Apple silicon with macOS 26 or later and on Linux (arm64 and x86_64),
 Homebrew pours prebuilt bottles of Amber CLI and Minecart, each pinned by
 SHA-256 in its formula; other systems build them from source.

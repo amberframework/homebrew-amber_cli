@@ -7,12 +7,11 @@ class AmberCli < Formula
   license "MIT"
 
   # amber and amber-lsp build with the AgentC compiler, and amber-lsp runs it to index projects.
-  # Built with agent-crystal 1.22.3-incremental-6 (tap commit c1f592484db8).
-  # scripts/sync_downstreams.rb in crimson-knight/homebrew-agent-crystal raises the revision when it moves.
+  # Built with agent-crystal 1.22.3-incremental-7 (tap commit a6188b33f6ac).
+  # scripts/sync_downstreams.rb (crimson-knight/homebrew-agent-crystal) raises the revision when agent-crystal moves.
   depends_on "crimson-knight/agent-crystal/agent-crystal"
   depends_on "libpq"
   depends_on "minecart"
-  depends_on "openssl@3"
 
   conflicts_with "amber", because: "both install the amber binary"
 
@@ -28,10 +27,12 @@ class AmberCli < Formula
     # --frozen installs exactly shard.lock and verifies each shard's SHA-256 checksum.
     system "minecart", "install", "--frozen", "--production", "--skip-ai-docs",
            "--skip-postinstall", "--skip-executables"
-    # amber calls no OpenSSL: Beryl does its cryptography and its database drivers
-    # speak TLS 1.3 on Beryl, so the binary links no libssl or libcrypto.
+    # Neither binary calls OpenSSL: Beryl does amber's cryptography and its database
+    # drivers speak TLS 1.3 on Beryl, and amber-lsp's Digest runs on Beryl in
+    # agent-crystal 1.22.3-incremental-7. -Dwithout_openssl makes any OpenSSL use a
+    # build error, so neither binary links libssl or libcrypto.
     system crystal_alpha, "build", "src/amber_cli.cr", "-Dwithout_openssl", "--release", "-o", "amber"
-    system crystal_alpha, "build", "src/amber_lsp.cr", "--release", "-o", "amber-lsp"
+    system crystal_alpha, "build", "src/amber_lsp.cr", "-Dwithout_openssl", "--release", "-o", "amber-lsp"
     bin.install "amber", "amber-lsp"
 
     api_directory = pkgshare/"api"
@@ -74,11 +75,11 @@ class AmberCli < Formula
     assert_match "commit: 29afae38c14f82c61084dbf88cd0f2b8db169afd # v0.41.0", shard
     assert_match "require_exact: true", policy
 
-    if OS.mac?
-      linkage = shell_output("otool -L #{bin}/amber")
-      # amber links no OpenSSL and no C SQLite: migrations run on Grant's own engine.
-      refute_match(/libssl|libcrypto|libsqlite3/, linkage)
-    end
+    # amber links no OpenSSL and no C SQLite (migrations run on Grant's own engine);
+    # amber-lsp links no OpenSSL.
+    library_listing = OS.mac? ? "otool -L" : "ldd"
+    refute_match(/libssl|libcrypto|libsqlite3/, shell_output("#{library_listing} #{bin}/amber"))
+    refute_match(/libssl|libcrypto/, shell_output("#{library_listing} #{bin}/amber-lsp"))
 
     ENV.prepend_path "PATH", crystal_alpha.dirname
 
