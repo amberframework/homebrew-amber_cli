@@ -43,8 +43,10 @@ class AmberCli < Formula
     # drivers speak TLS 1.3 on Beryl, and amber-lsp's Digest runs on Beryl in
     # agent-crystal 1.22.3-incremental-7. -Dwithout_openssl makes any OpenSSL use a
     # build error, so neither binary links libssl or libcrypto.
-    system crystal_alpha, "build", "src/amber_cli.cr", "-Dwithout_openssl", "--release", "-o", "amber"
-    system crystal_alpha, "build", "src/amber_lsp.cr", "-Dwithout_openssl", "--release", "-o", "amber-lsp"
+    system crystal_alpha, "build", "src/amber_cli.cr", "-Dwithout_openssl", "--release", "--mcpu", baseline_cpu,
+           "-o", "amber"
+    system crystal_alpha, "build", "src/amber_lsp.cr", "-Dwithout_openssl", "--release", "--mcpu", baseline_cpu,
+           "-o", "amber-lsp"
     bin.install "amber", "amber-lsp"
 
     api_directory = pkgshare/"api"
@@ -76,6 +78,15 @@ class AmberCli < Formula
 
   def crystal_alpha
     formula_opt_bin("crimson-knight/agent-crystal/agent-crystal")/"crystal-alpha"
+  end
+
+  # crystal-alpha tunes a build to the CPU it runs on unless --mcpu names one, so a
+  # bottle built on one runner could stop with SIGILL on an older CPU. Bottles target
+  # each platform's baseline: Apple M1 on macOS, x86-64 (v1) and ARMv8.0 on Linux.
+  def baseline_cpu
+    return "apple-m1" if OS.mac?
+
+    Hardware::CPU.arm? ? "generic" : "x86-64"
   end
 
   test do

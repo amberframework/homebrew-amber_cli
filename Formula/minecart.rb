@@ -31,7 +31,8 @@ class Minecart < Formula
     # Crystal programs trust $PWD for Dir.current; Homebrew can keep a caller's $PWD it may not read.
     ENV["PWD"] = buildpath.to_s
     ENV["CRYSTAL_CACHE_DIR"] = (buildpath/".crystal-cache").to_s
-    system "make", "bin/minecart", "bin/shards-alpha", "release=1", "CRYSTAL=#{crystal_alpha}"
+    system "make", "bin/minecart", "bin/shards-alpha", "release=1", "CRYSTAL=#{crystal_alpha}",
+           "FLAGS=--mcpu #{baseline_cpu}"
     libexec.install "bin/minecart", "bin/shards-alpha"
     # Minecart runs $CRYSTAL, so each command defaults it to the AgentC compiler.
     %w[minecart shards-alpha].each do |command_name|
@@ -41,6 +42,15 @@ class Minecart < Formula
 
   def crystal_alpha
     formula_opt_bin("crimson-knight/agent-crystal/agent-crystal")/"crystal-alpha"
+  end
+
+  # crystal-alpha tunes a build to the CPU it runs on unless --mcpu names one, so a
+  # bottle built on one runner could stop with SIGILL on an older CPU. Bottles target
+  # each platform's baseline: Apple M1 on macOS, x86-64 (v1) and ARMv8.0 on Linux.
+  def baseline_cpu
+    return "apple-m1" if OS.mac?
+
+    Hardware::CPU.arm? ? "generic" : "x86-64"
   end
 
   test do

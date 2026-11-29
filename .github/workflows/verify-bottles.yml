@@ -81,6 +81,41 @@ jobs:
             test "$POURED" = "true"
           done
 
+      # crystal-alpha tunes a build to its host CPU unless --mcpu names one; the
+      # formulae pass each platform's baseline. This step proves the poured Linux
+      # binaries run on that baseline: qemu-user emulates a CPU with no extensions
+      # past x86-64 v1 (qemu64) or ARMv8.0 (cortex-a53), so an instruction the
+      # baseline lacks stops the binary with SIGILL and fails the job. qemu comes
+      # from Ubuntu 24.04's qemu-user-static 1:8.2.2+ds-0ubuntu1.18, pinned by sha256.
+      - name: Run the poured binaries on a baseline CPU
+        if: runner.os == 'Linux'
+        run: |
+          case "$(uname -m)" in
+            x86_64)
+              DEB_ARCH=amd64 QEMU=qemu-x86_64-static CPU=qemu64
+              DEB_SHA256=5bb397f66063efa349f6fd5cb3b68cd96f29edd0994e4ba5115cf0859a716bf0 ;;
+            aarch64)
+              DEB_ARCH=arm64 QEMU=qemu-aarch64-static CPU=cortex-a53
+              DEB_SHA256=0565144632acc09b92da93e5ef9a2f44fa092797c5b0949744351b184ad948a8 ;;
+            *) echo "no baseline CPU for $(uname -m)"; exit 1 ;;
+          esac
+          DEB="$RUNNER_TEMP/qemu-user-static.deb"
+          curl -fsSL -o "$DEB" "https://launchpad.net/ubuntu/+archive/primary/+files/qemu-user-static_8.2.2+ds-0ubuntu1.18_${DEB_ARCH}.deb"
+          echo "$DEB_SHA256  $DEB" | sha256sum -c -
+          dpkg-deb -x "$DEB" "$RUNNER_TEMP/qemu"
+          RUN_ON_BASELINE="$RUNNER_TEMP/qemu/usr/bin/$QEMU -cpu $CPU"
+          PREFIX="$(brew --prefix)"
+          $RUN_ON_BASELINE "$PREFIX/opt/minecart/libexec/minecart" --version
+          $RUN_ON_BASELINE "$PREFIX/opt/minecart/libexec/shards-alpha" --version
+          $RUN_ON_BASELINE "$PREFIX/opt/amber_cli/bin/amber" --version
+          $RUN_ON_BASELINE "$PREFIX/opt/amber_cli/bin/amber-lsp" --version
+          # A real workload on the baseline CPU, beyond printing a version.
+          WORK="$RUNNER_TEMP/baseline-app"
+          mkdir -p "$WORK"
+          cd "$WORK"
+          $RUN_ON_BASELINE "$PREFIX/opt/amber_cli/bin/amber" new baseline_app -d sqlite --skip-agent-setup --no-deps
+          test -f baseline_app/shard.yml
+
       - name: Smoke test and formula tests
         run: |
           minecart --version
