@@ -1,7 +1,8 @@
 name: Bottles
 
-# Builds prebuilt Apple silicon bottles of minecart and amber_cli on macOS 26
-# (Homebrew pours them on macOS 26 and later) and runs each formula's test.
+# Builds prebuilt bottles of minecart and amber_cli on macOS 26 (Apple silicon;
+# Homebrew pours them on macOS 26 and later) and on Linux arm64 and x86_64, and
+# runs each formula's test.
 #
 # On a pull request it stops there, so the pull request shows whether the
 # formulae still bottle. Started by hand on main, it also publishes each bottle
@@ -28,7 +29,7 @@ env:
   HOMEBREW_NO_INSTALL_FROM_API: 1
   TAP: amberframework/amber_cli
   COMPILER_TAP: crimson-knight/agent-crystal
-  COMPILER_TAP_COMMIT: c1f592484db8518067139e33733a4adf5a2e652a
+  COMPILER_TAP_COMMIT: a6188b33f6ac74bbc3230bf0b535bd872ff9f092
   COMPILER: crimson-knight/agent-crystal/agent-crystal
 
 jobs:
@@ -43,6 +44,8 @@ jobs:
       matrix:
         os:
           - macos-26
+          - ubuntu-24.04-arm
+          - ubuntu-24.04
         formula:
           - minecart
           - amber_cli

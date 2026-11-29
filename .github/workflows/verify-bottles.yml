@@ -1,8 +1,9 @@
 name: Verify bottles
 
 # Installs minecart and amber_cli on main from their published bottles on macOS
-# 26, requires Homebrew to have poured each bottle (downloaded and checked
-# against the sha256 in the formula), and runs each formula test.
+# 26 and on Linux arm64 and x86_64, requires Homebrew to have poured each
+# bottle (downloaded and checked against the sha256 in the formula), and runs
+# each formula test.
 # The Bottles workflow calls it after publishing; run it by hand any time:
 #   gh workflow run verify-bottles.yml -R amberframework/homebrew-amber_cli --ref main
 #
@@ -25,7 +26,7 @@ env:
   HOMEBREW_NO_AUTO_UPDATE: 1
   TAP: amberframework/amber_cli
   COMPILER_TAP: crimson-knight/agent-crystal
-  COMPILER_TAP_COMMIT: c1f592484db8518067139e33733a4adf5a2e652a
+  COMPILER_TAP_COMMIT: a6188b33f6ac74bbc3230bf0b535bd872ff9f092
   COMPILER: crimson-knight/agent-crystal/agent-crystal
 
 jobs:
@@ -40,6 +41,8 @@ jobs:
       matrix:
         os:
           - macos-26
+          - ubuntu-24.04-arm
+          - ubuntu-24.04
     steps:
       - name: Check out the published tap
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2

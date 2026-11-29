@@ -1,26 +1,21 @@
 class AmberCli < Formula
   desc "Command-line tool and LSP for the Amber web framework (Crystal)"
   homepage "https://amberframework.org"
-  url "https://github.com/amberframework/amber_cli/releases/download/v2.0.18/amber_cli-source-2.0.18.tar.gz"
-  # Published asset of CLI tag v2.0.18 (commit 19ca278d56c081c67a51ea21a88bbfdc381ed770); its contents equal that tree.
-  sha256 "7b559647f574b72db755b6e5438fc595a467535b44ee1fa08d14bba31cfd8173"
+  url "https://github.com/amberframework/amber_cli/releases/download/v2.0.19/amber_cli-source-2.0.19.tar.gz"
+  # Published asset of CLI tag v2.0.19 (commit 4da80e0beb5fad6c7e9cafcc02807f996bd59855);
+  # its contents equal that tree.
+  sha256 "15b543320d3a7993bc7d3d05a224b097525f0fd86a0eabbe16cb655d43c38710"
   license "MIT"
-  revision 1
-
-  bottle do
-    root_url "https://github.com/amberframework/homebrew-amber_cli/releases/download/amber_cli-2.0.18_1"
-    rebuild 1
-    sha256 arm64_tahoe: "7540cbc891e04f2a37cdaf98943c00af35736d399bf1768c6286270882ae6477"
-  end
 
   # amber and amber-lsp build with the AgentC compiler, and amber-lsp runs it to index projects.
-  # Built with agent-crystal 1.22.3-incremental-6 (tap commit c1f592484db8).
-  # scripts/sync_downstreams.rb in crimson-knight/homebrew-agent-crystal raises the revision when it moves.
+  # Built with agent-crystal 1.22.3-incremental-7 (tap commit a6188b33f6ac).
+  # scripts/sync_downstreams.rb (crimson-knight/homebrew-agent-crystal) raises the revision when agent-crystal moves.
   depends_on "crimson-knight/agent-crystal/agent-crystal"
+  # No binary links libpq. `amber database connect` runs `psql` for a PostgreSQL app
+  # (src/amber_cli/commands/database.cr); libpq provides it. libpq is keg-only, so
+  # the caveats say how to put its bin on PATH.
   depends_on "libpq"
   depends_on "minecart"
-  depends_on "openssl@3"
-  depends_on "sqlite"
 
   conflicts_with "amber", because: "both install the amber binary"
 
@@ -32,14 +27,16 @@ class AmberCli < Formula
     ENV["SHARDS_CACHE_PATH"] = (buildpath/".minecart-cache").to_s
     ENV["CRYSTAL_CACHE_DIR"] = (buildpath/".crystal-cache").to_s
     # The source archive has no git checkout, so the formula names the commit amber-lsp reports.
-    ENV["AMBER_CLI_BUILD_COMMIT"] = "19ca278d56c0"
+    ENV["AMBER_CLI_BUILD_COMMIT"] = "4da80e0beb5f"
     # --frozen installs exactly shard.lock and verifies each shard's SHA-256 checksum.
     system "minecart", "install", "--frozen", "--production", "--skip-ai-docs",
            "--skip-postinstall", "--skip-executables"
-    # amber calls no OpenSSL: Beryl does its cryptography and its database drivers
-    # speak TLS 1.3 on Beryl, so the binary links no libssl or libcrypto.
+    # Neither binary calls OpenSSL: Beryl does amber's cryptography and its database
+    # drivers speak TLS 1.3 on Beryl, and amber-lsp's Digest runs on Beryl in
+    # agent-crystal 1.22.3-incremental-7. -Dwithout_openssl makes any OpenSSL use a
+    # build error, so neither binary links libssl or libcrypto.
     system crystal_alpha, "build", "src/amber_cli.cr", "-Dwithout_openssl", "--release", "-o", "amber"
-    system crystal_alpha, "build", "src/amber_lsp.cr", "--release", "-o", "amber-lsp"
+    system crystal_alpha, "build", "src/amber_lsp.cr", "-Dwithout_openssl", "--release", "-o", "amber-lsp"
     bin.install "amber", "amber-lsp"
 
     api_directory = pkgshare/"api"
@@ -57,6 +54,18 @@ class AmberCli < Formula
                            writable_paths: ["{{pkgshare}}"]
   end
 
+  def caveats
+    <<~EOS
+      `amber database connect` runs psql for a PostgreSQL app and sqlite3 for a
+      SQLite app. macOS includes sqlite3. On Linux, install it with
+      `brew install sqlite` or the system package.
+
+      psql comes from libpq, which Homebrew keeps off PATH. To use it, add libpq
+      to PATH:
+        echo 'export PATH="#{formula_opt_bin("libpq")}:$PATH"' >> ~/.zshrc
+    EOS
+  end
+
   def crystal_alpha
     formula_opt_bin("crimson-knight/agent-crystal/agent-crystal")/"crystal-alpha"
   end
@@ -64,12 +73,13 @@ class AmberCli < Formula
   test do
     # Same $PWD reset as install: the test sandbox denies the same folders.
     ENV["PWD"] = testpath.to_s
-    assert_match "Amber CLI v2.0.18", shell_output("#{bin}/amber --version")
-    assert_equal "amber-lsp 1.0.0 (amber_cli 2.0.18, commit 19ca278d56c0)\n",
+    assert_match "Amber CLI v2.0.19", shell_output("#{bin}/amber --version")
+    assert_equal "amber-lsp 1.0.0 (amber_cli 2.0.19, commit 4da80e0beb5f)\n",
                  shell_output("#{bin}/amber-lsp --version")
     assert_match "Minecart 2025.11.25.10", shell_output("#{formula_opt_bin("minecart")}/minecart --version")
     checksum_path = pkgshare/"checksums.txt"
-    assert_equal "#{(bin/"amber-lsp").sha256}  amber-lsp\n", checksum_path.read
+    amber_lsp_sha256 = (bin/"amber-lsp").sha256
+    assert_equal "#{amber_lsp_sha256}  amber-lsp\n", checksum_path.read
     api_card_path = pkgshare/"api/crystal.yml"
     assert_path_exists api_card_path
     assert_equal "80bf5dff1c453a94d91da83c0f99a093a2997f8070b6a04af4b02b8c03cd454d", api_card_path.sha256
@@ -77,15 +87,16 @@ class AmberCli < Formula
     system bin/"amber", "new", "brew_test_app", "--type", "web", "-y", "--no-deps"
     shard = (testpath/"brew_test_app"/"shard.yml").read
     policy = (testpath/"brew_test_app"/".minecart-policy.yml").read
-    assert_match "commit: 261cf2d3b4a6f3292fefb8113e71e0fe6900fcee # v2.0.0-beta.16", shard
-    assert_match "commit: 4ba859e673a85de91b5dd815556ee83be3cc13b2 # v0.28.2", shard
-    assert_match "commit: 9a0447c0e10d645307e8532c7794b89491281210 # v0.40.1", shard
+    assert_match "commit: 500af63dc8b3b30d796b8564653b04b6181be813 # v2.0.0-beta.17", shard
+    assert_match "commit: 90b542bc7e20828834ec945941b560a676e5d3ba # v0.30.0", shard
+    assert_match "commit: 29afae38c14f82c61084dbf88cd0f2b8db169afd # v0.41.0", shard
     assert_match "require_exact: true", policy
 
-    if OS.mac?
-      linkage = shell_output("otool -L #{bin}/amber")
-      refute_match(/libssl|libcrypto/, linkage)
-    end
+    # amber links no OpenSSL, no C SQLite (migrations run on Grant's own engine) and no
+    # libpq; amber-lsp links no OpenSSL and no libpq.
+    library_listing = OS.mac? ? "otool -L" : "ldd"
+    refute_match(/libssl|libcrypto|libsqlite3|libpq/, shell_output("#{library_listing} #{bin}/amber"))
+    refute_match(/libssl|libcrypto|libpq/, shell_output("#{library_listing} #{bin}/amber-lsp"))
 
     ENV.prepend_path "PATH", crystal_alpha.dirname
 
