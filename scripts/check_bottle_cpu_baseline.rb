@@ -10,17 +10,24 @@
 #      functions are read by list_dispatched_functions.rb from the source the bottle
 #      was built from: the agent-crystal standard library's Beryl and BigNum, and the
 #      formula's own source with its locked shards (fetched and checked by sha256 and
-#      shard.lock). On x86-64, Beryl's inlined AVX2 table select must also sit behind a
-#      ProcessorFeatures::HAS_AVX2 branch.
+#      shard.lock). On x86-64 every instruction above the floor outside those functions
+#      must sit behind a branch on a processor flag byte (one the code stores from a
+#      CPUID result, or a ProcessorFeatures constant), and each call to a listed function
+#      must sit behind one too. scripts/cpu_floor_reviewed.txt holds the reviewed
+#      exceptions, each printed when used.
 #   2. Run: the formula's commands run under qemu user mode with the oldest CPU model
 #      the bottle serves (x86-64: core2duo, Homebrew's own x86_64 floor, hardware.rb
 #      INTEL_64BIT_OLDEST_CPU = :core2, with SSSE3 but no SSE4, POPCNT, AVX or BMI, since
 #      the bottles load homebrew-core libraries such as libpq built for that floor;
-#      arm64: cortex-a53, an Armv8.0-A core without LSE, RCPC, dotprod or SVE). Two
-#      controls run first: /bin/true and agent-crystal-bin --version (built by upstream
-#      Crystal, loading homebrew-core's llvm@21 and others). A failing control points at
-#      qemu or the loader chain rather than at the bottle. Each command must exit with
-#      its expected status and print its expected output; a signal always fails.
+#      arm64: cortex-a53, an Armv8.0-A core without LSE, RCPC, dotprod or SVE).
+#      The CPU models are richer than the static floors: core2duo has SSSE3, and
+#      cortex-a53 has AES, SHA1, SHA2, PMULL and CRC32, which the Raspberry Pi 3 and 4
+#      cores lack. An unguarded instruction of those sets runs there without a fault, so
+#      the static check is what covers them. Two controls run first: /bin/true and
+#      agent-crystal-bin --version (built by upstream Crystal, loading homebrew-core's
+#      llvm@21 and others). A failing control points at qemu or the loader chain rather
+#      than at the bottle. Each command must exit with its expected status and print its
+#      expected output; a signal always fails.
 #   3. TLS probe (minecart): `minecart audit`, under the same emulator, makes a real TLS
 #      1.3 handshake to a Beryl server started here in place of api.osv.dev. The server
 #      offers only P-256 and a P-256 ECDSA certificate signed by an RSA-2048 CA, so the
@@ -126,7 +133,8 @@ if list_of_elf_files.empty?
   list_of_problems << "no #{machine} binary in #{keg_directory}"
 else
   output, status = Open3.capture2e(RbConfig.ruby, File.join(SCRIPTS, "check_cpu_floor.rb"), "--floor", floor,
-                                   "--dispatched", dispatched_list, *list_of_elf_files)
+                                   "--dispatched", dispatched_list, "--reviewed", File.join(SCRIPTS, "cpu_floor_reviewed.txt"),
+                                   *list_of_elf_files)
   puts output.gsub(keg_directory + "/", "")
   list_of_problems << "an instruction above the #{floor} floor sits outside dispatched code" unless status.success?
 end
