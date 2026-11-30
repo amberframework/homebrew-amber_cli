@@ -11,10 +11,11 @@
 #      was built from: the agent-crystal standard library's Beryl and BigNum, and the
 #      formula's own source with its locked shards (fetched and checked by sha256 and
 #      shard.lock). On x86-64 every instruction above the floor outside those functions
-#      must sit behind a branch on a processor flag byte (one the code stores from a
-#      CPUID result, or a ProcessorFeatures constant), and each call to a listed function
-#      must sit behind one too. scripts/cpu_floor_reviewed.txt holds the reviewed
-#      exceptions, each printed when used.
+#      must sit behind branches that prove the CPUID (and XCR0) bits its class needs,
+#      tested directly or through a flag byte whose every store is traced to those bits,
+#      and a listed function's code must pass the same proof for each of its callers.
+#      scripts/cpu_floor_reviewed.txt holds the reviewed exceptions, each printed when
+#      used.
 #   2. Run: the formula's commands run under qemu user mode with the oldest CPU model
 #      the bottle serves (x86-64: core2duo, Homebrew's own x86_64 floor, hardware.rb
 #      INTEL_64BIT_OLDEST_CPU = :core2, with SSSE3 but no SSE4, POPCNT, AVX or BMI, since
