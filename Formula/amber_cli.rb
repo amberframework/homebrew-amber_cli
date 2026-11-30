@@ -6,18 +6,10 @@ class AmberCli < Formula
   # its contents equal that tree.
   sha256 "15b543320d3a7993bc7d3d05a224b097525f0fd86a0eabbe16cb655d43c38710"
   license "MIT"
-  revision 2
-
-  bottle do
-    root_url "https://github.com/amberframework/homebrew-amber_cli/releases/download/amber_cli-2.0.19_2"
-    rebuild 1
-    sha256               arm64_tahoe:  "0ca6c535af40f80d96ae07247a8a8f623daeb64ea8ea3c358609374e8f32a52c"
-    sha256 cellar: :any, arm64_linux:  "148b32b77809d1a8c43382f0a9cc63b76e3747002d5e35db00352fbc70059ed8"
-    sha256 cellar: :any, x86_64_linux: "067a3dfd4f03b95a900472d143cde2f2dcc0cdb7bb0c4cd361969c49d75b197d"
-  end
+  revision 3
 
   # amber and amber-lsp build with the AgentC compiler, and amber-lsp runs it to index projects.
-  # Built with agent-crystal 1.22.3-incremental-8 (tap commit f415f244e874).
+  # Built with agent-crystal 1.22.3-incremental-8_2 (tap commit 258b7e679d4b).
   # scripts/sync_downstreams.rb (crimson-knight/homebrew-agent-crystal) raises the revision when agent-crystal moves.
   depends_on "crimson-knight/agent-crystal/agent-crystal"
   # No binary links libpq. `amber database connect` runs `psql` for a PostgreSQL app
