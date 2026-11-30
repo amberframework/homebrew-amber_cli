@@ -1,5 +1,29 @@
-# Proves a binary runs on the oldest CPU its bottle serves: every instruction above that
-# floor must sit in code that picks it at run time. Floors:
+# Checks that a binary runs on the oldest CPU its bottle serves: every instruction above
+# that floor must sit in code that picks it at run time.
+#
+# Known limits. This static check is a strong filter for what compilers emit, not a proof
+# against a hand-crafted binary. The qemu runs on the oldest CPU models and the TLS probe
+# in check_bottle_cpu_baseline.rb are the second line. Each limit below has a defeat
+# fixture from the review of #30 at 3da8e16c that passes this check today:
+#   - Rule 1 follows direct calls only. A listed function between an unlisted caller and
+#     an open listed function can also be entered through its address, and that way in
+#     goes unchecked (d12_intermediary_address_taken).
+#   - Rule 1 hands contexts down a chain of listed functions for six rounds. A chain
+#     longer than that leaves its deepest edge with no context, so it is never checked
+#     (d13_long_chain).
+#   - Rule 2 counts a flag's stores only through rip-relative operands at its exact
+#     address. A store through another pointer into a structure whose address is taken
+#     (d11_offset_in_taken_struct), or through an absolute address
+#     (d10_absolute_overwrite), is not seen.
+#   - An init-flag review checks that the flag byte is stored once, by the named
+#     constant's initializer or __crystal_main, and that this function tests the needed
+#     CPUID bits. It does not check that the stored value comes from those bits
+#     (d16_init_flag_main_tests_bits).
+#   - A block that no direct branch reaches inherits the facts of the function's
+#     indirect jumps, even when it is really entered through an address taken elsewhere
+#     or by the unwinder (d18_orphan_after_indirect_jump).
+#
+# Floors:
 #
 #   x86-64    the x86-64 baseline as qemu64 models it: SSE, SSE2, SSE3 and CMPXCHG16B.
 #             Above it: SSSE3, SSE4.1, SSE4.2, POPCNT, LZCNT, BMI1, BMI2, ADX, MOVBE,
@@ -29,9 +53,11 @@
 #      callers, so a chain of listed functions is proven from the first unlisted caller
 #      down, and a listed function between them that runs nothing above the floor is no
 #      longer trusted. Taking its address fails, since indirect calls cannot be followed.
-#      Three kinds are not proven this way, and each is named in the output: an instance
-#      method of Beryl's RSA key and IFMA modulus types, whose objects exist only when
-#      their predicate held (BMI2, ADX and AVX-512 only), and the reviewed exceptions of
+#      Three kinds are not proven this way, and each is named in the output: the BMI2,
+#      ADX and AVX-512 (IFMA) code in instance methods of Beryl's IFMA modulus types, which
+#      exist only when their predicate held, and of the RSA keys, which reach it only
+#      through their gated @modulus_in_digits (VEX and ymm instructions there pass only
+#      after AVX-512 has run on every path to them); and the reviewed exceptions of
 #      --reviewed FILE (scripts/cpu_floor_reviewed.txt).
 #   2. x86-64: every path to it passes branches that prove the CPUID bits its instruction
 #      class needs. Each function's control-flow graph is built from its disassembly,
@@ -109,12 +135,17 @@ AVX2_ONLY_MNEMONIC = /\Av(?:pbroadcast|pblendd|psllv|psrlv|psrav|pmaskmov|gather
 # Leaves whose answer depends on the subleaf in ECX.
 LEAVES_WITH_SUBLEAVES = [4, 7, 0xb, 0xd, 0xf, 0x10, 0x12, 0x14, 0x17, 0x18, 0x1d, 0x1e, 0x1f, 0x20, 0x23, 0x24].freeze
 
-# Instance methods of these types run on objects that exist only when their processor
-# predicate held (RivestShamirAdleman keys and the IFMA moduli are built only after
-# PublicModulus.usable_for? and HAS_WIDE_MULTIPLY_WITH_TWO_CARRY_CHAINS), so their
-# callers carry no check. They pass named, and only for the classes those predicates cover.
+# The IFMA moduli (PublicModulus, PrimePair) are built only after PublicModulus.usable_for?
+# holds, and the RSA keys reach that code only through their optional @modulus_in_digits,
+# which is set the same way. So instance methods of these types run their BMI2, ADX and
+# AVX-512 (IFMA) code, which a floor build gets only from Beryl's inline assembly, with
+# no check at the call site. Those three classes pass named, and no other class does.
+# A VEX or ymm instruction in such a method passes only where an AVX-512 instruction has
+# already run on every path to it (object_state_remaining): a CPU that ran it has AVX and
+# AVX2. Compiler-vectorized AVX or AVX2 anywhere else in these methods still fails.
 OBJECT_STATE_TYPE = /\A_?\*(?:(?:Crystal|Grant|AssetPipeline|Shards)::)?Beryl::Crypto::V1::(?:RivestShamirAdleman::(?:PrivateKey|PublicKey)|MontgomeryMultiplicationWithIntegerFusedMultiplyAdd::(?:PrimePair|PublicModulus))#/
-OBJECT_STATE_SETS = Set["BMI2", "ADX", "AVX-512", "AVX (VEX)", "AVX/AVX2 (ymm)"].freeze
+OBJECT_STATE_SETS = Set["BMI2", "ADX", "AVX-512"].freeze
+OBJECT_STATE_AFTER_AVX512_SETS = Set["AVX (VEX)", "AVX/AVX2 (ymm)"].freeze
 # The namespaces Beryl and Grant are vendored under; a reviewed symbol matches each copy.
 VENDORED_PREFIX = "(?:(?:Crystal|Grant|AssetPipeline|Shards)::)?".freeze
 
@@ -356,6 +387,7 @@ end
 
 ARM_BRANCH = /\A(?:b|bl|b\.[a-z]+|cbn?z|tbn?z)\z/
 ARM_ENDS_FLOW = /\A(?:b|br|ret|retaa|retab|brk|udf)\z/
+ARM_INDIRECT_BRANCH = /\Ab(?:l)?r(?:aaz?|abz?)?\z/
 ARM_CODE_ADDRESS = /(?:\A|,\s*)(?:0x)?([0-9a-f]+)\s*<.*>\s*\z/
 
 # The address a direct arm64 branch, cbz or tbz names, or nil.
@@ -370,6 +402,8 @@ end
 # instructions are 4 bytes each, so the code after a table decodes in step, but the
 # table's own bytes decode to junk, much of it SVE. A region is dropped as data when all
 # of these hold:
+#   - the function has no indirect branch (`br`, `blr` or their pointer-authenticated
+#     forms) outside the region, so no computed address can run the bytes;
 #   - it starts at the address an `adr` in the same function names, right after an
 #     unconditional `b`, `br` or `ret`;
 #   - it runs up to the first address the code before it branches to past its start, or
@@ -402,6 +436,7 @@ def without_arm_tables(list_of_functions)
 
       anchor = before_table.map { |instruction| arm_branch_target(instruction) }.compact.select { |target| target > table && target < finish }.min || finish
       # References from the table's own bytes, decoded as junk, do not count.
+      next if list_of_instructions.any? { |instruction| (instruction.address < table || instruction.address >= anchor) && instruction.mnemonic.match?(ARM_INDIRECT_BRANCH) }
       next if list_of_references.any? do |source, address|
         next false if source == adr.address || (source >= table && source < anchor)
 
@@ -1008,7 +1043,7 @@ def merged_registers(left, left_atoms, right, right_atoms)
 end
 
 # One function's analysis: the facts and registers each block starts with.
-FactAnalysis = Struct.new(:list_of_instructions, :list_of_starts, :block_of_index, :list_of_entry_states, :set_of_tested_keys)
+FactAnalysis = Struct.new(:list_of_instructions, :list_of_starts, :block_of_index, :list_of_entry_states, :set_of_tested_keys, :list_of_successors, :list_of_roots)
 
 def fact_analysis(list_of_instructions, entry_atoms = EMPTY_FACTS, entry_registers = {})
   index_by_address = {}
@@ -1105,7 +1140,7 @@ def fact_analysis(list_of_instructions, entry_atoms = EMPTY_FACTS, entry_registe
       list_of_pending << successor
     end
   end
-  FactAnalysis.new(list_of_instructions, list_of_starts, block_of_index, list_of_entry_states, set_of_tested_keys)
+  FactAnalysis.new(list_of_instructions, list_of_starts, block_of_index, list_of_entry_states, set_of_tested_keys, list_of_successors, list_of_roots)
 end
 
 # The facts known and the registers just before the instruction at *index*, or nil when
@@ -1361,6 +1396,43 @@ def unproven_in(engine, analysis)
   list_of_unproven
 end
 
+# For an object-state method: the unproven instructions of *list_of_unproven* that the
+# exemption does not pass. BMI2, ADX and AVX-512 pass. A VEX or ymm instruction passes
+# only when an AVX-512 instruction has run before it on every path from the function's
+# entry (a must-analysis over the blocks: a root starts with none run).
+def object_state_remaining(analysis, list_of_unproven)
+  list_of_instructions = analysis.list_of_instructions
+  block_count = analysis.list_of_starts.size
+  finish_of = ->(block) { (analysis.list_of_starts[block + 1] || list_of_instructions.size) - 1 }
+  runs_avx512 = ->(index) { x86_set_of(list_of_instructions[index]) == "AVX-512" }
+  list_of_predecessors = Array.new(block_count) { [] }
+  analysis.list_of_successors.each_with_index { |successors, block| successors.each { |successor, _| list_of_predecessors[successor] << block } }
+  set_of_roots = analysis.list_of_roots.to_set
+  # has_run_at_entry[block]: an AVX-512 instruction ran on every path into the block.
+  has_run_at_entry = Array.new(block_count) { |block| !set_of_roots.include?(block) }
+  has_run_at_exit = ->(block) { has_run_at_entry[block] || (analysis.list_of_starts[block]..finish_of.call(block)).any?(&runs_avx512) }
+  loop do
+    is_changed = false
+    (0...block_count).each do |block|
+      next if set_of_roots.include?(block)
+
+      value = list_of_predecessors[block].all? { |predecessor| has_run_at_exit.call(predecessor) }
+      next if value == has_run_at_entry[block]
+
+      has_run_at_entry[block] = value
+      is_changed = true
+    end
+    break unless is_changed
+  end
+  list_of_unproven.reject do |index, set|
+    next true if OBJECT_STATE_SETS.include?(set)
+    next false unless OBJECT_STATE_AFTER_AVX512_SETS.include?(set)
+
+    block = analysis.block_of_index[index]
+    has_run_at_entry[block] || (analysis.list_of_starts[block]...index).any?(&runs_avx512)
+  end
+end
+
 # For an "init-flag" review: the byte *atoms* test that is the flag constant the review
 # names. It must be stored exactly once in the binary, by that constant's initializer
 # (~TYPE::NAME:const_init, in any vendored copy) or by __crystal_main where initializers
@@ -1552,8 +1624,11 @@ list_of_binaries.each do |path|
         next
       end
 
-      if name.match?(OBJECT_STATE_TYPE) && set_of_unproven_sets.subset?(OBJECT_STATE_SETS)
-        list_of_state_functions << "#{name[0, 140]} (#{set_of_unproven_sets.to_a.sort.join(", ")})"
+      if name.match?(OBJECT_STATE_TYPE) && contexts.keys.all? { |context| object_state_remaining(analysis_in.call(callee, context), unproven_by_context[context]).empty? }
+        list_of_after = (set_of_unproven_sets & OBJECT_STATE_AFTER_AVX512_SETS).to_a.sort
+        description = (set_of_unproven_sets & OBJECT_STATE_SETS).to_a.sort.join(", ")
+        description += "; #{list_of_after.join(", ")} only after AVX-512 has run" unless list_of_after.empty?
+        list_of_state_functions << "#{name[0, 140]} (#{description})"
         contexts.each_value { |sites| sites.each { |caller_index, index| list_of_call_edges << "named      #{describe_edge.call(caller_index, index)} -> #{name[0, 100]}: object state" } }
         next
       end

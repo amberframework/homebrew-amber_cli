@@ -7,7 +7,8 @@
 #            Then main's x86_64 bottles from before #28.
 #   aarch64  the arm64 fixtures (arm64/*.s): table.s, whose constant table is read only
 #            through its adr register, must pass; the defeats, whose table is branched
-#            into, must fail on the SVE its bytes decode to. Then main's arm64_linux
+#            into or whose function branches indirectly, must fail on the SVE its bytes
+#            decode to. Then main's arm64_linux
 #            bottles from before #28.
 #
 # main's bottles from before #28 were built for the build machine's CPU and stop with
@@ -36,7 +37,7 @@ LIST_OF_FIXTURES = {
     /7 behind a processor-flag branch in 2 other functions, 1 xgetbv behind the OSXSAVE check; none anywhere else/,
   ]),
   Fixture.new("reviewed", 0, [
-    /dispatched on object state, call sites not checked: \*Beryl::Crypto::V1::RivestShamirAdleman::PrivateKey#compute_private_operation.* \(ADX, BMI2\)/,
+    /dispatched on object state, call sites not checked: \*Beryl::Crypto::V1::RivestShamirAdleman::PrivateKey#compute_private_operation.* \(ADX, AVX-512, BMI2; AVX \(VEX\) only after AVX-512 has run\)/,
     /reviewed, every call site behind the constant's flag byte: \*Grant::SQLiteEngine::Varint::decode_long_with_bit_extract.*flag Grant::SQLiteEngine::ProcessorKernels::X86_64_V3/,
     /KNOWN DEFECT, reviewed and passed: \*Fixture::Kernels::known_defect.* \(SSSE3\)/,
   ]),
@@ -57,6 +58,10 @@ LIST_OF_FIXTURES = {
   # The NITs of that review: the object-state exemption and the init-flag review.
   Fixture.new("defeat_object_state_type", 1, [/unguarded call at 0x[0-9a-f]+ in main -> \*Beryl::Crypto::V1::ChaCha20WithVectorInstructions#xor_lanes.* \(SSSE3\)/]),
   Fixture.new("defeat_object_state_set", 1, [/unguarded call at 0x[0-9a-f]+ in main -> \*Beryl::Crypto::V1::RivestShamirAdleman::PrivateKey#digest.* \(SHA\)/]),
+  # The review of #30 at 3da8e16c, MINOR 3: AVX and AVX2 in an object-state method pass
+  # only after an AVX-512 instruction has run on every path to them.
+  Fixture.new("defeat_object_state_avx2", 1, [/unguarded call at 0x[0-9a-f]+ in main -> \*Beryl::Crypto::V1::RivestShamirAdleman::PublicKey#verify_pss_signature.* \(AVX \(VEX\), AVX\/AVX2 \(ymm\)\)/]),
+  Fixture.new("defeat_object_state_skipped", 1, [/unguarded call at 0x[0-9a-f]+ in main -> \*Beryl::Crypto::V1::MontgomeryMultiplicationWithIntegerFusedMultiplyAdd::PublicModulus#exponentiate.* \(AVX \(VEX\)/]),
   Fixture.new("defeat_init_flag_name", 1, [/unguarded call at 0x[0-9a-f]+ in main -> \*MyGrant::SQLiteEngine::Varint::decode_long_with_bit_extract/]),
   Fixture.new("defeat_init_flag_byte", 1, [/unguarded call at 0x[0-9a-f]+ in main -> \*Grant::SQLiteEngine::Varint::decode_long_with_bit_extract/]),
   ],
@@ -65,6 +70,10 @@ LIST_OF_FIXTURES = {
     Fixture.new("table", 0, [/0 instructions above the floor in dispatched functions, 0 in outline-atomics helpers; none anywhere else/]),
     Fixture.new("defeat_table_branch", 1, [/unguarded: SVE\/SME=\d+ in 1 functions/, /^\s+\d+ hash_block$/]),
     Fixture.new("defeat_table_entered", 1, [/unguarded: SVE\/SME=\d+ in 1 functions/, /^\s+\d+ hash_block$/]),
+    # The review of #30 at 3da8e16c, a1 to a3: an indirect branch anywhere in the function.
+    Fixture.new("defeat_computed_offset", 1, [/unguarded: SVE\/SME=\d+ in 1 functions/, /^\s+\d+ hash_block$/]),
+    Fixture.new("defeat_adrp_add", 1, [/unguarded: SVE\/SME=\d+ in 1 functions/, /^\s+\d+ hash_block$/]),
+    Fixture.new("defeat_literal_pointer", 1, [/unguarded: SVE\/SME=\d+ in 1 functions/, /^\s+\d+ hash_block$/]),
   ],
 }.freeze
 

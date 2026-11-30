@@ -5,8 +5,9 @@
 #     built from the FEATURES strings); Varint's decode_long_with_bit_extract runs those
 #     four classes and is called only behind has_v3.
 #   - known-defect: known_defect runs SSSE3 with no check, the only class its line names.
-#   - object state: an instance method of RivestShamirAdleman::PrivateKey runs BMI2 and
-#     ADX, classes of RSA's own predicates, with no check at its call site.
+#   - object state: an instance method of RivestShamirAdleman::PrivateKey runs BMI2, ADX
+#     and AVX-512 (IFMA), the classes of RSA's own predicates, with no check at its call
+#     site, then a VEX vpextrq and vzeroupper, which pass because AVX-512 has run first.
 
         .text
         .globl  main
@@ -60,6 +61,9 @@ __crystal_main:
 "*Beryl::Crypto::V1::RivestShamirAdleman::PrivateKey#compute_private_operation<Slice(UInt8)>:UInt64":
         mulxq   %rdi, %rax, %rdx
         adcxq   %rax, %rdx
+        vpmadd52luq %zmm1, %zmm2, %zmm3
+        vpextrq $1, %xmm3, %rax
+        vzeroupper
         ret
 
         .bss
