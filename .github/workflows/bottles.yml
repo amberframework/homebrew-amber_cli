@@ -31,6 +31,17 @@ env:
   COMPILER_TAP: crimson-knight/agent-crystal
   COMPILER_TAP_COMMIT: a6188b33f6ac74bbc3230bf0b535bd872ff9f092
   COMPILER: crimson-knight/agent-crystal/agent-crystal
+  # qemu user mode runs each Linux bottle on its architecture's oldest CPU model
+  # (scripts/check_bottle_cpu_baseline.rb): core2duo (Homebrew's x86_64 floor, :core2) and
+  # cortex-a53 (Armv8.0-A). The static scan of the keg holds x86_64
+  # to the x86-64 floor. qemu-user-static 8.2.2+ds-0ubuntu1 from the Ubuntu 24.04 release
+  # pocket, pinned by version and sha256 (each matches the noble Packages index).
+  QEMU_AMD64_DEB_URL: https://archive.ubuntu.com/ubuntu/pool/universe/q/qemu/qemu-user-static_8.2.2+ds-0ubuntu1_amd64.deb
+  QEMU_AMD64_DEB_SHA256: 83ad62bfe0e28a5645cb6a40d8b99e7a629fdac9e1a9cea9949d1c59a01322c7
+  QEMU_ARM64_DEB_URL: https://ports.ubuntu.com/ubuntu-ports/pool/universe/q/qemu/qemu-user-static_8.2.2+ds-0ubuntu1_arm64.deb
+  QEMU_ARM64_DEB_SHA256: b43890498d911499d19ef029884734562b018234eb76acbafbb81ee5078423ad
+  QEMU_X86_64_CPU: core2duo
+  QEMU_AARCH64_CPU: cortex-a53
 
 jobs:
   build:
@@ -109,6 +120,33 @@ jobs:
         run: |
           brew postinstall "$FORMULA"
           brew test "$FORMULA"
+
+      - name: Install the pinned qemu
+        if: runner.os == 'Linux'
+        run: |
+          case "$(uname -m)" in
+            x86_64) URL="$QEMU_AMD64_DEB_URL" SHA="$QEMU_AMD64_DEB_SHA256" BINARY=qemu-x86_64-static CPU="$QEMU_X86_64_CPU" ;;
+            aarch64) URL="$QEMU_ARM64_DEB_URL" SHA="$QEMU_ARM64_DEB_SHA256" BINARY=qemu-aarch64-static CPU="$QEMU_AARCH64_CPU" ;;
+          esac
+          curl --fail --location --silent --show-error --retry 3 --output "$RUNNER_TEMP/qemu-user-static.deb" "$URL"
+          echo "$SHA  $RUNNER_TEMP/qemu-user-static.deb" | sha256sum --check --strict
+          dpkg-deb -x "$RUNNER_TEMP/qemu-user-static.deb" "$RUNNER_TEMP/qemu"
+          echo "QEMU=$RUNNER_TEMP/qemu/usr/bin/$BINARY" >> "$GITHUB_ENV"
+          echo "QEMU_CPU=$CPU" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/qemu/usr/bin/$BINARY" --version | head -1
+          objdump --version | head -1
+
+      - name: Prove the bottle runs on the oldest CPU (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          ruby scripts/check_bottle_cpu_baseline.rb --qemu "$QEMU" --cpu "$QEMU_CPU" "${{ matrix.formula }}" \
+            "$(brew --cellar "$FORMULA")/$(brew list --versions "$FORMULA" | cut -d" " -f2)"
+
+      - name: Prove the bottle runs on Apple M1 (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          ruby scripts/check_bottle_cpu_baseline.rb "${{ matrix.formula }}" \
+            "$(brew --cellar "$FORMULA")/$(brew list --versions "$FORMULA" | cut -d" " -f2)"
 
       - name: Keep the bottle
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
