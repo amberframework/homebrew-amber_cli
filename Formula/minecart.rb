@@ -9,6 +9,14 @@ class Minecart < Formula
   license "Apache-2.0"
   revision 5
 
+  bottle do
+    root_url "https://github.com/amberframework/homebrew-amber_cli/releases/download/minecart-2025.11.25.10_5"
+    rebuild 1
+    sha256 cellar: :any_skip_relocation, arm64_tahoe:  "5a20c9407bada1816c17dd61c68237b7b8c1afd21111fc189c13214b99872c29"
+    sha256 cellar: :any,                 arm64_linux:  "9b09f66b40d9a29baa0cfffd5cd93a22876734cd5bea1fac52c1c77c0e0d30ca"
+    sha256 cellar: :any,                 x86_64_linux: "47b7d27abea34de0c4266ad6c77a2ad19a3d926a8b23b6c84ee0403698d75937"
+  end
+
   # Minecart builds with the AgentC compiler and runs it to read the Crystal
   # version and to build shard executables. Its Mica and Beryl stand in for
   # PCRE2, libyaml, zlib, libiconv and OpenSSL, so Minecart links only the
