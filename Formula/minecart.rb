@@ -7,21 +7,13 @@ class Minecart < Formula
   version "2025.11.25.10"
   sha256 "fc6727f031031eef05da54054a331c8dc004f8fef23878a30f6d43f77c53e671"
   license "Apache-2.0"
-  revision 3
-
-  bottle do
-    root_url "https://github.com/amberframework/homebrew-amber_cli/releases/download/minecart-2025.11.25.10_3"
-    rebuild 1
-    sha256 cellar: :any_skip_relocation, arm64_tahoe:  "9021dd69e8f0cf0bee46fd297046344fd233fea820df94ddcb237284a3362a04"
-    sha256 cellar: :any,                 arm64_linux:  "1343ace234ad780efe3c49054e6c22ddb92d57e38a25cf5d84df08e68dafc0c0"
-    sha256 cellar: :any,                 x86_64_linux: "81fe0429232430eb38a22bb91860d81041d809ad31d160353a115a9a35a72519"
-  end
+  revision 4
 
   # Minecart builds with the AgentC compiler and runs it to read the Crystal
   # version and to build shard executables. Its Mica and Beryl stand in for
   # PCRE2, libyaml, zlib, libiconv and OpenSSL, so Minecart links only the
   # operating system.
-  # Built with agent-crystal 1.22.3-incremental-7 (tap commit a6188b33f6ac).
+  # Built with agent-crystal 1.22.3-incremental-8 (tap commit f415f244e874).
   # scripts/sync_downstreams.rb (crimson-knight/homebrew-agent-crystal) raises the revision when agent-crystal moves.
   depends_on "crimson-knight/agent-crystal/agent-crystal"
 
