@@ -99,7 +99,7 @@ jobs:
         otool -L "$(command -v amber)"
         otool -L "$(command -v amber-lsp)"
         ! otool -L "$(command -v amber)" "$(command -v amber-lsp)" | grep -F 'openssl@1.1'
-        # Amber CLI 2.0.20 links no OpenSSL, C SQLite or libpq; amber-lsp no OpenSSL or libpq.
+        # Amber CLI 2.0.21 links no OpenSSL, C SQLite or libpq; amber-lsp no OpenSSL or libpq.
         ! otool -L "$(command -v amber)" | grep -E 'libssl|libcrypto|libsqlite3|libpq'
         ! otool -L "$(command -v amber-lsp)" | grep -E 'libssl|libcrypto|libpq'
 
@@ -109,7 +109,7 @@ jobs:
         eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
         ldd "$(command -v amber)"
         ldd "$(command -v amber-lsp)"
-        # Amber CLI 2.0.20 links no OpenSSL, C SQLite or libpq; amber-lsp no OpenSSL or libpq.
+        # Amber CLI 2.0.21 links no OpenSSL, C SQLite or libpq; amber-lsp no OpenSSL or libpq.
         ! ldd "$(command -v amber)" | grep -E 'libssl|libcrypto|libsqlite3|libpq'
         ! ldd "$(command -v amber-lsp)" | grep -E 'libssl|libcrypto|libpq'
 

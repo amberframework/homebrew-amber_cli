@@ -1,19 +1,11 @@
 class AmberCli < Formula
   desc "Command-line tool and LSP for the Amber web framework (Crystal)"
   homepage "https://amberframework.org"
-  url "https://github.com/amberframework/amber_cli/releases/download/v2.0.20/amber_cli-source-2.0.20.tar.gz"
-  # Published asset of CLI tag v2.0.20 (commit 74a9c0707d96338a4422e22d19bf2d760b109cc5);
+  url "https://github.com/amberframework/amber_cli/releases/download/v2.0.21/amber_cli-source-2.0.21.tar.gz"
+  # Published asset of CLI tag v2.0.21 (commit b70496c5e0e2e7932239fcdca91ff47c975070cf);
   # its contents equal that tree.
-  sha256 "3aebcda27d15b97ad8edd01a31355e724c86e5fdb1752cd322845605dea0dd10"
+  sha256 "d16db5c028f201c84971bb798a3ab401ab75223cd841f923293ecd274daad7af"
   license "MIT"
-
-  bottle do
-    root_url "https://github.com/amberframework/homebrew-amber_cli/releases/download/amber_cli-2.0.20"
-    rebuild 1
-    sha256               arm64_tahoe:  "915dedff5372ee7b38dc6c044464a96b0312abc8ebd4dcd86968f3f22f65df02"
-    sha256 cellar: :any, arm64_linux:  "378d0bfd7f0c950ee02b6794c62118deb88514a081a9ea18f651a9f41d466fc5"
-    sha256 cellar: :any, x86_64_linux: "4269243cf358483d34752b0008d056c40934ad7d8e8da82a7f0d8e513b3dcea4"
-  end
 
   # amber and amber-lsp build with the AgentC compiler, and amber-lsp runs it to index projects.
   # Built with agent-crystal 1.22.3-incremental-8_2 (tap commit 258b7e679d4b).
@@ -40,7 +32,7 @@ class AmberCli < Formula
     # stopped with SIGILL elsewhere. Beryl still picks faster paths at run time.
     ENV["CRYSTAL_OPTS"] = "--mcpu #{bottle_baseline_cpu}" if build.bottle?
     # The source archive has no git checkout, so the formula names the commit amber-lsp reports.
-    ENV["AMBER_CLI_BUILD_COMMIT"] = "74a9c0707d96"
+    ENV["AMBER_CLI_BUILD_COMMIT"] = "b70496c5e0e2"
     # --frozen installs exactly shard.lock and verifies each shard's SHA-256 checksum.
     system "minecart", "install", "--frozen", "--production", "--skip-ai-docs",
            "--skip-postinstall", "--skip-executables"
@@ -96,8 +88,8 @@ class AmberCli < Formula
   test do
     # Same $PWD reset as install: the test sandbox denies the same folders.
     ENV["PWD"] = testpath.to_s
-    assert_match "Amber CLI v2.0.20", shell_output("#{bin}/amber --version")
-    assert_equal "amber-lsp 1.0.0 (amber_cli 2.0.20, commit 74a9c0707d96)\n",
+    assert_match "Amber CLI v2.0.21", shell_output("#{bin}/amber --version")
+    assert_equal "amber-lsp 1.0.0 (amber_cli 2.0.21, commit b70496c5e0e2)\n",
                  shell_output("#{bin}/amber-lsp --version")
     assert_match "Minecart 2025.11.25.10", shell_output("#{formula_opt_bin("minecart")}/minecart --version")
     checksum_path = pkgshare/"checksums.txt"
