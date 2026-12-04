@@ -38,9 +38,9 @@ jobs:
           brew tap amberframework/amber_cli "$GITHUB_WORKSPACE"
           brew trust --tap amberframework/amber_cli || true
           test "$(git -C "$(brew --repo amberframework/amber_cli)" rev-parse HEAD)" = "$GITHUB_SHA"
-          # The AgentC compiler pinned to the tap commit whose bottles carry incremental-8.
+          # The AgentC compiler pinned to the tap commit whose bottles carry incremental-9.
           brew tap crimson-knight/agent-crystal
-          git -C "$(brew --repo crimson-knight/agent-crystal)" checkout --detach 258b7e679d4beecb534816941f8f2b2ead291db0
+          git -C "$(brew --repo crimson-knight/agent-crystal)" checkout --detach e8907f00cbf3f3fc76b6aa254c2a0ee76d7f9c1f
           brew install crimson-knight/agent-crystal/agent-crystal
           crystal-alpha --version
           brew install --build-from-source amberframework/amber_cli/minecart
