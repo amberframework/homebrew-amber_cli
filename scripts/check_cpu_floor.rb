@@ -87,7 +87,10 @@
 #      bit 21 for IFMA; xgetbv OSXSAVE. A constant table inside a function (Beryl keeps
 #      them after its assembly) is skipped, and the code after it is disassembled again
 #      from the branch target; the skipped bytes are decoded too, and an instruction
-#      above the floor in them fails the binary.
+#      above the floor in them fails the binary. A direct call to a Crystal function typed
+#      NoReturn (a raise) ends its path, once that function's own code is seen to hold no
+#      return and no jump out of it (never_returning_entries): the code after such a call
+#      belongs to another path.
 #   3. arm64: it is an LSE instruction in libgcc's outline-atomics helper
 #      (__aarch64_<op><size>_<order>), whose body loads __aarch64_have_lse_atomics and
 #      branches on it (cbz) before the LSE instruction; that shape is checked.
@@ -314,6 +317,7 @@ end
 # Constant tables whose bytes decode to instructions above the floor: [function, table
 # address, count]. Each fails the binary.
 $list_of_hidden_tables = []
+$set_of_never_returning_entries = Set.new
 
 def read_functions(objdump, path, is_x86 = false)
   disassembly, status = Open3.capture2(objdump, "-d", "--no-show-raw-insn", path)
@@ -1045,13 +1049,41 @@ end
 # One function's analysis: the facts and registers each block starts with.
 FactAnalysis = Struct.new(:list_of_instructions, :list_of_starts, :block_of_index, :list_of_entry_states, :set_of_tested_keys, :list_of_successors, :list_of_roots)
 
+# The entry addresses of the Crystal functions that never return: typed NoReturn (their
+# symbol ends in it), with no return, no indirect jump and no jump out of the function in
+# their code. The type alone is not trusted.
+def never_returning_entries(list_of_functions)
+  list_of_functions.map do |name, list_of_instructions|
+    next unless name.match?(/\A\*.*:NoReturn\z/) && !list_of_instructions.empty?
+
+    range = list_of_instructions.first.address..list_of_instructions.last.address
+    can_leave = list_of_instructions.any? do |instruction|
+      next true if instruction.mnemonic.match?(/\A(?:rep\w*|bnd|notrack|ret\w*|iret\w*|ljmp\w*)\z/)
+      next false unless instruction.mnemonic.start_with?("j")
+
+      target = branch_target(instruction)
+      target.nil? || !range.cover?(target)
+    end
+    list_of_instructions.first.address unless can_leave
+  end.compact.to_set
+end
+
+# Whether no path continues from *instruction* to the one after it.
+def ends_flow?(instruction)
+  return true if instruction.mnemonic.match?(ENDS_FLOW)
+  return false unless instruction.mnemonic.match?(/\Acallq?\z/)
+
+  target = instruction.operands[/\A(?:0x)?([0-9a-f]+)\s+</, 1]
+  !target.nil? && $set_of_never_returning_entries.include?(target.to_i(16))
+end
+
 def fact_analysis(list_of_instructions, entry_atoms = EMPTY_FACTS, entry_registers = {})
   index_by_address = {}
   list_of_instructions.each_with_index { |instruction, index| index_by_address[instruction.address] = index }
   # Basic blocks: a leader is the entry, a branch target, or the instruction after a branch.
   set_of_leaders = Set[0]
   list_of_instructions.each_with_index do |instruction, index|
-    next unless instruction.mnemonic.match?(CONDITIONAL_BRANCH) || instruction.mnemonic.match?(ENDS_FLOW)
+    next unless instruction.mnemonic.match?(CONDITIONAL_BRANCH) || ends_flow?(instruction)
 
     set_of_leaders << index + 1 if index + 1 < list_of_instructions.size
     target = branch_target(instruction)
@@ -1076,7 +1108,7 @@ def fact_analysis(list_of_instructions, entry_atoms = EMPTY_FACTS, entry_registe
       list_of_successors[block] << [block + 1, OPPOSITE_CONDITION[condition] || :other] if block + 1 < list_of_starts.size
     elsif last.mnemonic.match?(UNCONDITIONAL_BRANCH)
       list_of_successors[block] << [target_block, nil] if target_block
-    elsif !last.mnemonic.match?(ENDS_FLOW) && block + 1 < list_of_starts.size
+    elsif !ends_flow?(last) && block + 1 < list_of_starts.size
       list_of_successors[block] << [block + 1, nil]
     end
   end
@@ -1462,6 +1494,7 @@ list_of_binaries.each do |path|
   is_x86 = floor == "x86-64"
   $list_of_hidden_tables = []
   list_of_functions = read_functions(objdump, path, is_x86)
+  $set_of_never_returning_entries = is_x86 ? never_returning_entries(list_of_functions) : Set.new
   engine = is_x86 ? FactEngine.new(list_of_functions, zero_initialized_ranges(objdump, path)) : nil
   dispatched_count = 0
   guarded_count = 0
