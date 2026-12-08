@@ -26,7 +26,7 @@ env:
   HOMEBREW_NO_AUTO_UPDATE: 1
   TAP: amberframework/amber_cli
   COMPILER_TAP: crimson-knight/agent-crystal
-  COMPILER_TAP_COMMIT: e8907f00cbf3f3fc76b6aa254c2a0ee76d7f9c1f
+  COMPILER_TAP_COMMIT: 0f9253ae5b38c046ae06eebb09461812cb59d69a
   COMPILER: crimson-knight/agent-crystal/agent-crystal
   # qemu user mode runs each Linux bottle on its architecture's oldest CPU model
   # (scripts/check_bottle_cpu_baseline.rb): core2duo (Homebrew's x86_64 floor, :core2) and

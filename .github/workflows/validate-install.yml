@@ -49,7 +49,7 @@ jobs:
     - name: Install the AgentC compiler from its bottle
       env:
         COMPILER_TAP: crimson-knight/agent-crystal
-        COMPILER_TAP_COMMIT: e8907f00cbf3f3fc76b6aa254c2a0ee76d7f9c1f
+        COMPILER_TAP_COMMIT: 0f9253ae5b38c046ae06eebb09461812cb59d69a
       run: |
         if [ "$RUNNER_OS" = "Linux" ]; then
           eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
