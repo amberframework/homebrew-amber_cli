@@ -99,7 +99,7 @@ jobs:
         otool -L "$(command -v amber)"
         otool -L "$(command -v amber-lsp)"
         ! otool -L "$(command -v amber)" "$(command -v amber-lsp)" | grep -F 'openssl@1.1'
-        # Amber CLI 2.0.21 links no OpenSSL, C SQLite or libpq; amber-lsp no OpenSSL or libpq.
+        # Amber CLI 2.0.22 links no OpenSSL, C SQLite or libpq; amber-lsp no OpenSSL or libpq.
         ! otool -L "$(command -v amber)" | grep -E 'libssl|libcrypto|libsqlite3|libpq'
         ! otool -L "$(command -v amber-lsp)" | grep -E 'libssl|libcrypto|libpq'
 
@@ -109,7 +109,7 @@ jobs:
         eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
         ldd "$(command -v amber)"
         ldd "$(command -v amber-lsp)"
-        # Amber CLI 2.0.21 links no OpenSSL, C SQLite or libpq; amber-lsp no OpenSSL or libpq.
+        # Amber CLI 2.0.22 links no OpenSSL, C SQLite or libpq; amber-lsp no OpenSSL or libpq.
         ! ldd "$(command -v amber)" | grep -E 'libssl|libcrypto|libsqlite3|libpq'
         ! ldd "$(command -v amber-lsp)" | grep -E 'libssl|libcrypto|libpq'
 
@@ -128,10 +128,10 @@ jobs:
         test -f smoke_app/.claude/CLAUDE.md
         cd smoke_app
         grep -F 'github: amberframework/amber' shard.yml
-        grep -F 'commit: 500af63dc8b3b30d796b8564653b04b6181be813 # v2.0.0-beta.17' shard.yml
+        grep -F 'commit: c8c3b816c574ae718b7245c3c87d1e020b795daa # v2.0.0-beta.19' shard.yml
         grep -F 'grant:' shard.yml
         grep -F 'github: crimson-knight/grant' shard.yml
-        grep -F 'commit: 90b542bc7e20828834ec945941b560a676e5d3ba # v0.30.0' shard.yml
+        grep -F 'commit: 09632db4198bf62cca7a8517f8800600d54bd803 # v0.31.0' shard.yml
         grep -F 'github: amberframework/asset_pipeline' shard.yml
         grep -F 'commit: 29afae38c14f82c61084dbf88cd0f2b8db169afd # v0.41.0' shard.yml
         if grep -F 'crystal-sqlite3' shard.yml; then
@@ -145,10 +145,10 @@ jobs:
         fi
         grep -F 'require_exact: true' .minecart-policy.yml
         test "$(grep -c 'checksum: sha256-v2:' shard.lock)" -eq "$(grep -c '^  [a-z_][a-z_0-9]*:$' shard.lock)"
-        grep -qxF '    version: 2.0.0-beta.17+git.commit.500af63dc8b3b30d796b8564653b04b6181be813' shard.lock
-        grep -qxF '    checksum: sha256-v2:dad3f9d866f61dce2730da48897fcd16589edf30bf7c70e1810b57db9fa60e3a' shard.lock
-        grep -qxF '    version: 0.30.0+git.commit.90b542bc7e20828834ec945941b560a676e5d3ba' shard.lock
-        grep -qxF '    checksum: sha256-v2:576362650964f54e2e3876cc265a041fe3c60dfe441fb007275d21466d71f68e' shard.lock
+        grep -qxF '    version: 2.0.0-beta.19+git.commit.c8c3b816c574ae718b7245c3c87d1e020b795daa' shard.lock
+        grep -qxF '    checksum: sha256-v2:c7c0caccdbf738626613efeb983ef2856bfad47666e3817c3befec476432784a' shard.lock
+        grep -qxF '    version: 0.31.0+git.commit.09632db4198bf62cca7a8517f8800600d54bd803' shard.lock
+        grep -qxF '    checksum: sha256-v2:aa105dbe0f59d9640669b5280aa2766d8ab3a38d7bcc5506de8d83d734e91ac0' shard.lock
         grep -qxF '    version: 0.41.0+git.commit.29afae38c14f82c61084dbf88cd0f2b8db169afd' shard.lock
         grep -qxF '    checksum: sha256-v2:ebb059b9c5878f9368afb36a0936c592e3179a4ce96415726b91065beb1b29d0' shard.lock
         minecart install --frozen --skip-ai-docs
