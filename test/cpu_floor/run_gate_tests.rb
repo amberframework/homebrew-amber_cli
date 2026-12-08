@@ -41,6 +41,9 @@ LIST_OF_FIXTURES = {
     /reviewed, every call site behind the constant's flag byte: \*Grant::SQLiteEngine::Varint::decode_long_with_bit_extract.*flag Grant::SQLiteEngine::ProcessorKernels::X86_64_V3/,
     /KNOWN DEFECT, reviewed and passed: \*Fixture::Kernels::known_defect.* \(SSSE3\)/,
   ]),
+  Fixture.new("never_returns", 0, [/1 behind a processor-flag branch in 1 other functions; none anywhere else/]),
+  Fixture.new("defeat_never_returns_name", 1, [/unguarded: SSSE3=1 in 1 functions/, /^\s+1 main$/]),
+  Fixture.new("defeat_never_returns_jump", 1, [/unguarded: SSSE3=1 in 1 functions/, /^\s+1 main$/]),
   # The review of #28 at 18cda8a0.
   Fixture.new("defeat_unguarded", 1, [/\*Evil::zero_with_avx2/, /\*Evil::rotate_with_bmi2/]),
   Fixture.new("defeat_dispatched_call", 1, [/unguarded call at 0x[0-9a-f]+ in main -> \*Fixture::Kernels::sum_wide/]),
