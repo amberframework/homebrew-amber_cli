@@ -17,4 +17,15 @@ test ! -e .github/workflows/update-formula.yml
 test "$(grep -c 'sha256 "[0-9a-f]\{64\}"' Formula/amber_cli.rb)" -eq 1
 test "$(grep -c 'sha256 "[0-9a-f]\{64\}"' Formula/minecart.rb)" -eq 1
 
+# The README names the Amber CLI and Minecart versions the formulas install, and
+# no other three-part version.
+formula_versions="$(sed -nE 's|^  url ".*/releases/download/v([^/]+)/.*|\1|p' Formula/amber_cli.rb Formula/minecart.rb | sort)"
+test "$(echo "$formula_versions" | wc -l)" -eq 2
+readme_versions="$(grep -oE '[0-9]+(\.[0-9]+){2,}(-[a-z]+[.-]?[0-9]+)*' README.md | sort -u)"
+if [ "$readme_versions" != "$formula_versions" ]; then
+  echo "README.md names these versions:" $readme_versions >&2
+  echo "The formulas install these:" $formula_versions >&2
+  exit 1
+fi
+
 echo "Homebrew Amber CLI beta contract checks passed"
