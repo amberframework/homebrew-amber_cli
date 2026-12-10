@@ -7,6 +7,14 @@ class AmberCli < Formula
   sha256 "9e2b1b7348f5ec3258348124404d6268672d5aaed8d32fa02ed3a448428bf7e8"
   license "MIT"
 
+  bottle do
+    root_url "https://github.com/amberframework/homebrew-amber_cli/releases/download/amber_cli-2.0.24"
+    rebuild 1
+    sha256               arm64_tahoe:  "f2cca169da32fc4f395b5a1fe0aa5bc21c8dbbf1fd3eda96590aa1736129eb9a"
+    sha256 cellar: :any, arm64_linux:  "c86ae04ee09728996da01b5685d1bce3a2830cfc514a50ed4e3a6a51ab56030b"
+    sha256 cellar: :any, x86_64_linux: "3f91406603f9698fcdeac255c06da576c13c346e107e754bd5941c67ac1ca5fb"
+  end
+
   # amber and amber-lsp build with the AgentC compiler, and amber-lsp runs it to index projects.
   # Built with agent-crystal 1.22.3-incremental-10 (tap commit 0f9253ae5b38).
   # scripts/sync_downstreams.rb (crimson-knight/homebrew-agent-crystal) raises the revision when agent-crystal moves.
