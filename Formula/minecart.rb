@@ -25,7 +25,7 @@ class Minecart < Formula
   # scripts/sync_downstreams.rb (crimson-knight/homebrew-agent-crystal) raises the revision when agent-crystal moves.
   depends_on "crimson-knight/agent-crystal/agent-crystal"
 
-  conflicts_with "shards-alpha", because: "both install shards-alpha"
+  conflicts_with "crimson-knight/tap/shards-alpha", because: "both install shards-alpha"
 
   def install
     # Crystal programs trust $PWD for Dir.current; Homebrew can keep a caller's $PWD it may not read.
