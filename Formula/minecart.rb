@@ -11,10 +11,10 @@ class Minecart < Formula
 
   bottle do
     root_url "https://github.com/amberframework/homebrew-amber_cli/releases/download/minecart-2025.11.25.10_7"
-    rebuild 2
-    sha256 cellar: :any_skip_relocation, arm64_tahoe:  "9e349edd7d8039f85659f45ce45932bee97f288f8e8add7ed1e5bb5704da731b"
-    sha256 cellar: :any,                 arm64_linux:  "8a0db205d8fbdbd4bc67f6ed16b74dba40af7e603778a8b67ce5e20f76ebbdbc"
-    sha256 cellar: :any,                 x86_64_linux: "144e879a83d437845cf3abd33e95380bd1815122475ecf1f81ab8a194321e324"
+    rebuild 3
+    sha256 cellar: :any_skip_relocation, arm64_tahoe:  "fafaa4bfdbe110b69fb2fea802e2f773118267d3b98076d2a5b8d7a331c62470"
+    sha256 cellar: :any,                 arm64_linux:  "236f664bd4fc6f26e260aadf0c831d65a9e6d845582a9096f4fce6d00774ebb4"
+    sha256 cellar: :any,                 x86_64_linux: "a291f64433bf83dc62047685331d695313f37e44ea23c08760261dd9bb9bc0fc"
   end
 
   # Minecart builds with the AgentC compiler and runs it to read the Crystal
