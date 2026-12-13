@@ -2,10 +2,29 @@
 set -euo pipefail
 
 grep -F 'brew trust --tap amberframework/amber_cli' .github/workflows/validate-install.yml
-grep -F 'brew tap crimson-knight/agent-crystal' README.md
-grep -F 'brew tap amberframework/amber_cli' README.md
-grep -F 'brew trust --formula crimson-knight/agent-crystal/agent-crystal amberframework/amber_cli/minecart amberframework/amber_cli/amber_cli' README.md
-grep -F 'brew install amberframework/amber_cli/amber_cli' README.md .github/workflows/validate-install.yml
+grep -F 'brew install amberframework/amber_cli/amber_cli' .github/workflows/validate-install.yml
+
+# Homebrew 7 loads formulae from non-official taps only after they are trusted,
+# so the README taps both taps and trusts the three formulae before installing.
+# Each line must appear whole and in this order.
+require_ordered_lines() {
+  local doc="$1"
+  shift
+  local after=0 found wanted
+  for wanted in "$@"; do
+    found="$({ grep -n -F -x -- "$wanted" "$doc" || true; } | awk -F: -v after="$after" '$1 > after { print $1; exit }')"
+    if [ -z "$found" ]; then
+      echo "$doc is missing this Homebrew install line, or has it out of order: $wanted" >&2
+      exit 1
+    fi
+    after="$found"
+  done
+}
+require_ordered_lines README.md \
+  'brew tap crimson-knight/agent-crystal' \
+  'brew tap amberframework/amber_cli' \
+  'brew trust --formula crimson-knight/agent-crystal/agent-crystal amberframework/amber_cli/minecart amberframework/amber_cli/amber_cli' \
+  'HOMEBREW_NO_AUTO_UPDATE=1 brew install amberframework/amber_cli/amber_cli'
 grep -F 'depends_on "minecart"' Formula/amber_cli.rb
 grep -F 'depends_on "crimson-knight/agent-crystal/agent-crystal"' Formula/amber_cli.rb Formula/minecart.rb
 if grep -F 'depends_on "crystal"' Formula/amber_cli.rb Formula/minecart.rb; then exit 1; fi
