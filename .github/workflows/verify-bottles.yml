@@ -1,6 +1,7 @@
 name: Verify bottles
 
-# Installs minecart and amber_cli on main from their published bottles on macOS
+# Installs minecart and amber_cli at the given commit (the bottle commit on
+# automation/bottles, or main) from their published bottles on macOS
 # 26 and on Linux arm64 and x86_64, requires Homebrew to have poured each
 # bottle (downloaded and checked against the sha256 in the formula), and runs
 # each formula test.
