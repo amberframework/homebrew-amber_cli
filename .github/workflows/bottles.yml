@@ -7,8 +7,9 @@ name: Bottles
 # On a pull request it stops there, so the pull request shows whether the
 # formulae still bottle. Started by hand on main, it also publishes each bottle
 # as an asset of the tap release <formula>-<version>, writes the bottle blocks
-# (each bottle pinned by sha256) into the formulae, pushes that commit to main,
-# and runs verify-bottles.yml on it:
+# (each bottle pinned by sha256) into the formulae, pushes that commit to the
+# branch automation/bottles (main takes changes only through pull requests), and
+# runs verify-bottles.yml on it; a maintainer then merges that branch by pull request:
 #   gh workflow run bottles.yml -R amberframework/homebrew-amber_cli --ref main
 #
 # Both formulae build with the AgentC compiler, agent-crystal, poured from its
@@ -232,7 +233,10 @@ jobs:
           git commit -m "$(cat bottles/commit_message.txt)"
           # Registering the checkout as a tap repoints its origin and drops the
           # credentials checkout stored, so push to GitHub by URL with the job token.
-          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main
+          # main takes changes only through pull requests, so the bottle commit goes to a
+          # branch this workflow owns, rebuilt from main on every run.
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/automation/bottles
+          echo "Bottle blocks are on automation/bottles; merge them by pull request." >> "$GITHUB_STEP_SUMMARY"
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   verify:
