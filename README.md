@@ -10,19 +10,24 @@ V2. They conflict with the old `amber` formula.
 New to Amber V2? Start with the [onboarding guide](https://github.com/amberframework/amber_cli/blob/main/docs/ONBOARDING.md), which holds the pinned commands and what to check after each step.
 
 Tap the compiler tap and this tap, trust the three formulae the install loads,
-then install:
+pin both taps to their audited commits, then install:
 
 ```bash
 brew tap crimson-knight/agent-crystal
 brew tap amberframework/amber_cli
 brew trust --formula crimson-knight/agent-crystal/agent-crystal amberframework/amber_cli/minecart amberframework/amber_cli/amber_cli
-HOMEBREW_NO_AUTO_UPDATE=1 brew install amberframework/amber_cli/amber_cli
+git -C "$(brew --repo crimson-knight/agent-crystal)" fetch origin &&
+  git -C "$(brew --repo crimson-knight/agent-crystal)" checkout --detach 0f9253ae5b38c046ae06eebb09461812cb59d69a &&
+  git -C "$(brew --repo amberframework/amber_cli)" fetch origin &&
+  git -C "$(brew --repo amberframework/amber_cli)" checkout --detach 3514efee814ac622976c8e722f364cc6566f9760 &&
+  HOMEBREW_NO_AUTO_UPDATE=1 brew install amberframework/amber_cli/amber_cli
 ```
 
 The trust line lets Homebrew load the compiler and Minecart formulae that
-`amber_cli` depends on. Between the trust line and the install line, check out
-and verify the audited commit of each tap, as the onboarding guide shows;
-installing from the moving tip of a tap leaves the formula revision unpinned.
+`amber_cli` depends on. The two checkouts pin each tap to the audited commit
+that the onboarding guide also uses, and the `&&` chain stops before the
+install if a fetch or checkout fails; installing from the moving tip of a tap
+leaves the formula revision unpinned.
 
 The formula installs Amber CLI 2.0.25, `amber-lsp`, Minecart 2025.11.25.10, the
 AgentC Crystal compiler (`crimson-knight/agent-crystal`, which provides
