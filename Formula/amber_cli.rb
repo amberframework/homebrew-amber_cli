@@ -7,7 +7,6 @@ class AmberCli < Formula
   sha256 "1ad39df8fda9f5ae7c54db9f0849f7851a3d63dae8b21d9daf723ff9c81847df"
   license "MIT"
 
-
   # amber and amber-lsp build with the AgentC compiler, and amber-lsp runs it to index projects.
   # Built with agent-crystal 1.22.3-incremental-10 (tap commit 0f9253ae5b38).
   # scripts/sync_downstreams.rb (crimson-knight/homebrew-agent-crystal) raises the revision when agent-crystal moves.
