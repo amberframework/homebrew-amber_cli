@@ -9,13 +9,20 @@ V2. They conflict with the old `amber` formula.
 
 New to Amber V2? Start with the [onboarding guide](https://github.com/amberframework/amber_cli/blob/main/docs/ONBOARDING.md), which holds the pinned commands and what to check after each step.
 
-Follow the [versioned installation guide](https://amberframework.org/docs/v2/getting-started/installation/)
-for the audited tap commit and complete commands. The sequence begins with
-`brew trust --tap amberframework/amber_cli`, checks out and verifies that exact
-commit, and ends with the one Amber install command
-`HOMEBREW_NO_AUTO_UPDATE=1 brew install amberframework/amber_cli/amber_cli`.
-Run the complete sequence from the guide; installing from the moving tip of
-the tap leaves the formula revision unpinned.
+Tap the compiler tap and this tap, trust the three formulae the install loads,
+then install:
+
+```bash
+brew tap crimson-knight/agent-crystal
+brew tap amberframework/amber_cli
+brew trust --formula crimson-knight/agent-crystal/agent-crystal amberframework/amber_cli/minecart amberframework/amber_cli/amber_cli
+HOMEBREW_NO_AUTO_UPDATE=1 brew install amberframework/amber_cli/amber_cli
+```
+
+The trust line lets Homebrew load the compiler and Minecart formulae that
+`amber_cli` depends on. Between the trust line and the install line, check out
+and verify the audited commit of each tap, as the onboarding guide shows;
+installing from the moving tip of a tap leaves the formula revision unpinned.
 
 The formula installs Amber CLI 2.0.25, `amber-lsp`, Minecart 2025.11.25.10, the
 AgentC Crystal compiler (`crimson-knight/agent-crystal`, which provides
@@ -28,8 +35,8 @@ Minecart verifies every CLI Crystal dependency against `shard.lock` before
 compilation. The CLI formula installs
 `share/amber_cli/checksums.txt` with the installed `amber-lsp` digest so agent
 hooks can verify the binary. Homebrew core dependencies are resolved by the
-installed core catalog. `brew trust` authorizes loading the tap; it does not
-freeze it. The commit checkout and `HOMEBREW_NO_AUTO_UPDATE=1` guard the formula
+installed core catalog. `brew trust` authorizes loading the formulae; it does
+not freeze the tap. The commit checkout and `HOMEBREW_NO_AUTO_UPDATE=1` guard the formula
 used for the install.
 
 Both source archives are published release assets: Amber CLI

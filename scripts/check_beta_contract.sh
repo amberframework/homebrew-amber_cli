@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-grep -F 'brew trust --tap amberframework/amber_cli' README.md .github/workflows/validate-install.yml
+grep -F 'brew trust --tap amberframework/amber_cli' .github/workflows/validate-install.yml
+grep -F 'brew tap crimson-knight/agent-crystal' README.md
+grep -F 'brew tap amberframework/amber_cli' README.md
+grep -F 'brew trust --formula crimson-knight/agent-crystal/agent-crystal amberframework/amber_cli/minecart amberframework/amber_cli/amber_cli' README.md
 grep -F 'brew install amberframework/amber_cli/amber_cli' README.md .github/workflows/validate-install.yml
 grep -F 'depends_on "minecart"' Formula/amber_cli.rb
 grep -F 'depends_on "crimson-knight/agent-crystal/agent-crystal"' Formula/amber_cli.rb Formula/minecart.rb
