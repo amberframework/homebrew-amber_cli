@@ -13,14 +13,21 @@ require_ordered_lines() {
   local doc="$1"
   shift
   local missing
-  # Compares each line with its leading indentation removed, so a continued
-  # command inside a code block still counts as one whole line.
+  # The lines must form one unbroken run in the file. Leading indentation is
+  # ignored, so a continued command inside a code block still counts.
   missing="$(printf '%s\n' "$@" | awk '
     NR == FNR { wanted[++count] = $0; next }
-    { line = $0; sub(/^[ \t]+/, "", line); if (found < count && line == wanted[found + 1]) found++ }
+    found == count { next }
+    {
+      line = $0
+      sub(/^[ \t]+/, "", line)
+      if (line == wanted[found + 1]) found++
+      else if (line == wanted[1]) found = 1
+      else found = 0
+    }
     END { if (found < count) print wanted[found + 1] }' - "$doc")"
   if [ -n "$missing" ]; then
-    echo "$doc is missing this Homebrew install line, or has it out of order: $missing" >&2
+    echo "$doc does not have the Homebrew install lines as one unbroken, ordered run; expected next: $missing" >&2
     exit 1
   fi
 }
