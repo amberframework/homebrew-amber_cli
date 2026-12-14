@@ -7,21 +7,13 @@ class Minecart < Formula
   version "2025.11.25.10"
   sha256 "fc6727f031031eef05da54054a331c8dc004f8fef23878a30f6d43f77c53e671"
   license "Apache-2.0"
-  revision 7
-
-  bottle do
-    root_url "https://github.com/amberframework/homebrew-amber_cli/releases/download/minecart-2025.11.25.10_7"
-    rebuild 4
-    sha256 cellar: :any_skip_relocation, arm64_tahoe:  "1e6b04c927ef824ee95a9a638f6da53866bb67fb8fe748d6e155a21de4180abd"
-    sha256 cellar: :any,                 arm64_linux:  "de67a15ec5e0ac88b143c40edf4f0ec3640f15368c416922ee61f1a587f5c64b"
-    sha256 cellar: :any,                 x86_64_linux: "99749bc14e08a6ee52253b13c1f79e6a50eb76ee65706ea769798866afe1b6c5"
-  end
+  revision 8
 
   # Minecart builds with the AgentC compiler and runs it to read the Crystal
   # version and to build shard executables. Its Mica and Beryl stand in for
   # PCRE2, libyaml, zlib, libiconv and OpenSSL, so Minecart links only the
   # operating system.
-  # Built with agent-crystal 1.22.3-incremental-10 (tap commit 0f9253ae5b38).
+  # Built with agent-crystal 1.22.3-incremental-11 (tap commit bdd8c299845d).
   # scripts/sync_downstreams.rb (crimson-knight/homebrew-agent-crystal) raises the revision when agent-crystal moves.
   depends_on "crimson-knight/agent-crystal/agent-crystal"
 
@@ -35,7 +27,13 @@ class Minecart < Formula
     # baseline CPU: crystal-alpha otherwise tunes code for the build machine
     # (crimson-knight/crystal#125), and an x86_64 bottle built on a runner with AVX-512
     # stopped with SIGILL elsewhere. Beryl still picks faster paths at run time.
-    ENV["CRYSTAL_OPTS"] = "--mcpu #{bottle_baseline_cpu}" if build.bottle?
+    if build.bottle?
+      # Mica's inlined CRC32 path in Minecart falls outside the Linux Armv8.0
+      # dispatch proof on incremental-11. Use its portable kernels on that target.
+      options = "--mcpu #{bottle_baseline_cpu}"
+      options += " -Dmica_generic_kernels" if OS.linux? && Hardware::CPU.arm?
+      ENV["CRYSTAL_OPTS"] = options
+    end
     system "make", "bin/minecart", "bin/shards-alpha", "release=1", "CRYSTAL=#{crystal_alpha}"
     libexec.install "bin/minecart", "bin/shards-alpha"
     # Minecart runs $CRYSTAL, so each command defaults it to the AgentC compiler.
