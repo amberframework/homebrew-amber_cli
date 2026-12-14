@@ -1,0 +1,82 @@
+# Load each real recipe with a private Homebrew DSL. Capture its commands up
+# to compilation. The hosted jobs check the actual bottles and CPU floor.
+require "pathname"
+
+class Formula
+  %i[desc homepage url version sha256 license revision depends_on conflicts_with test bottle post_install_steps].each do |name|
+    define_singleton_method(name) { |*| }
+  end
+
+  def build
+    self
+  end
+
+  def bottle?
+    ENV.fetch("TEST_BUILD") == "bottle"
+  end
+
+  def buildpath
+    Pathname.pwd
+  end
+
+  def formula_opt_bin(_formula)
+    Pathname.pwd
+  end
+
+  def system(command, *args)
+    return if command == "minecart"
+
+    if command == "make"
+      abort "Expected both executables" unless args.take(2) == %w[bin/minecart bin/shards-alpha]
+      throw :build, {"minecart" => ENV["CRYSTAL_OPTS"]}
+    end
+    abort "Unexpected build" unless command == crystal_alpha && args.first == "build"
+
+    @options ||= {}
+    @options[args.last] = [ENV["CRYSTAL_OPTS"], *args.grep(/^-Dmica/)].compact.join(" ")
+    throw :build, @options if args.last == "amber-lsp"
+  end
+end
+
+module OS
+  def self.mac?
+    ENV.fetch("TEST_OS") == "macos"
+  end
+
+  def self.linux?
+    ENV.fetch("TEST_OS") == "linux"
+  end
+end
+
+module Hardware
+  module CPU
+    def self.arm?
+      ENV.fetch("TEST_ARCH") == "arm64"
+    end
+  end
+end
+
+require_relative "../Formula/minecart"
+require_relative "../Formula/amber_cli"
+
+targets = {
+  %w[macos arm64] => "--mcpu apple-m1",
+  %w[linux arm64] => "--mcpu generic",
+  %w[linux x86_64] => "--mcpu x86-64",
+}
+targets.each do |(os, arch), cpu|
+  %w[bottle source].each do |build|
+    ENV.update("TEST_OS" => os, "TEST_ARCH" => arch, "TEST_BUILD" => build)
+    ENV.delete("CRYSTAL_OPTS")
+    minecart = catch(:build) { Minecart.new.install }
+    ENV.delete("CRYSTAL_OPTS")
+    cli = catch(:build) { AmberCli.new.install }
+    baseline = build == "bottle" ? cpu : ""
+    portable = os == "linux" && arch == "arm64" && build == "bottle"
+    flags = portable ? "#{cpu} -Dmica_generic_kernels" : baseline
+    expected = {"minecart" => flags.empty? ? nil : flags, "amber" => flags, "amber-lsp" => baseline}
+    actual = minecart.merge(cli)
+    abort "#{os} #{arch} #{build}: expected #{expected.inspect}, got #{actual.inspect}" unless expected == actual
+    puts "PASS #{os} #{arch} #{build}"
+  end
+end

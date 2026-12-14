@@ -41,7 +41,11 @@ class AmberCli < Formula
     # drivers speak TLS 1.3 on Beryl, and amber-lsp's Digest runs on Beryl in
     # agent-crystal 1.22.3-incremental-7. -Dwithout_openssl makes any OpenSSL use a
     # build error, so neither binary links libssl or libcrypto.
-    system crystal_alpha, "build", "src/amber_cli.cr", "-Dwithout_openssl", "--release", "-o", "amber"
+    # The Linux Armv8.0 scan finds an inlined CRC32 path in amber. Keep
+    # amber-lsp's existing kernels and use portable Mica kernels for amber.
+    cli_flags = ["-Dwithout_openssl", "--release"]
+    cli_flags << "-Dmica_generic_kernels" if build.bottle? && OS.linux? && Hardware::CPU.arm?
+    system crystal_alpha, "build", "src/amber_cli.cr", *cli_flags, "-o", "amber"
     system crystal_alpha, "build", "src/amber_lsp.cr", "-Dwithout_openssl", "--release", "-o", "amber-lsp"
     bin.install "amber", "amber-lsp"
 

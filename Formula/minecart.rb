@@ -27,7 +27,13 @@ class Minecart < Formula
     # baseline CPU: crystal-alpha otherwise tunes code for the build machine
     # (crimson-knight/crystal#125), and an x86_64 bottle built on a runner with AVX-512
     # stopped with SIGILL elsewhere. Beryl still picks faster paths at run time.
-    ENV["CRYSTAL_OPTS"] = "--mcpu #{bottle_baseline_cpu}" if build.bottle?
+    if build.bottle?
+      # Mica's inlined CRC32 path in Minecart falls outside the Linux Armv8.0
+      # dispatch proof on incremental-11. Use its portable kernels on that target.
+      options = "--mcpu #{bottle_baseline_cpu}"
+      options += " -Dmica_generic_kernels" if OS.linux? && Hardware::CPU.arm?
+      ENV["CRYSTAL_OPTS"] = options
+    end
     system "make", "bin/minecart", "bin/shards-alpha", "release=1", "CRYSTAL=#{crystal_alpha}"
     libexec.install "bin/minecart", "bin/shards-alpha"
     # Minecart runs $CRYSTAL, so each command defaults it to the AgentC compiler.
