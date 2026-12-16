@@ -39,7 +39,10 @@ class AmberCli < Formula
     # baseline CPU: crystal-alpha otherwise tunes code for the build machine
     # (crimson-knight/crystal#125), and an x86_64 bottle built on a runner with AVX-512
     # stopped with SIGILL elsewhere. Beryl still picks faster paths at run time.
-    ENV["CRYSTAL_OPTS"] = "--mcpu #{bottle_baseline_cpu}" if build.bottle?
+    # A Linux source build gets the same baseline (#35): crystal-alpha's host detection
+    # on some hosted ubuntu-latest machines enabled an instruction the CPU then refused,
+    # and amber exited with Illegal instruction (132). A macOS source build keeps host tuning.
+    ENV["CRYSTAL_OPTS"] = "--mcpu #{bottle_baseline_cpu}" if baseline_cpu_build?
     # The source archive has no git checkout, so the formula names the commit amber-lsp reports.
     ENV["AMBER_CLI_BUILD_COMMIT"] = "673306f9c9bf"
     # --frozen installs exactly shard.lock and verifies each shard's SHA-256 checksum.
@@ -52,7 +55,7 @@ class AmberCli < Formula
     # The Linux Armv8.0 scan finds an inlined CRC32 path in amber. Keep
     # amber-lsp's existing kernels and use portable Mica kernels for amber.
     cli_flags = ["-Dwithout_openssl", "--release"]
-    cli_flags << "-Dmica_generic_kernels" if build.bottle? && OS.linux? && Hardware::CPU.arm?
+    cli_flags << "-Dmica_generic_kernels" if baseline_cpu_build? && OS.linux? && Hardware::CPU.arm?
     system crystal_alpha, "build", "src/amber_cli.cr", *cli_flags, "-o", "amber"
     system crystal_alpha, "build", "src/amber_lsp.cr", "-Dwithout_openssl", "--release", "-o", "amber-lsp"
     bin.install "amber", "amber-lsp"
@@ -82,6 +85,12 @@ class AmberCli < Formula
       to PATH:
         echo 'export PATH="#{formula_opt_bin("libpq")}:$PATH"' >> ~/.zshrc
     EOS
+  end
+
+  # Bottles and every Linux build target the baseline CPU, so a Linux source build
+  # carries exactly the instructions the matching bottle does.
+  def baseline_cpu_build?
+    build.bottle? || OS.linux?
   end
 
   def bottle_baseline_cpu

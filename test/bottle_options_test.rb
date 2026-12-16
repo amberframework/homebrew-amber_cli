@@ -71,8 +71,10 @@ targets.each do |(os, arch), cpu|
     minecart = catch(:build) { Minecart.new.install }
     ENV.delete("CRYSTAL_OPTS")
     cli = catch(:build) { AmberCli.new.install }
-    baseline = build == "bottle" ? cpu : ""
-    portable = os == "linux" && arch == "arm64" && build == "bottle"
+    # Bottles and every Linux build (#35) target the baseline CPU; only a macOS
+    # source build is tuned for its host.
+    baseline = build == "bottle" || os == "linux" ? cpu : ""
+    portable = os == "linux" && arch == "arm64"
     flags = portable ? "#{cpu} -Dmica_generic_kernels" : baseline
     expected = {"minecart" => flags.empty? ? nil : flags, "amber" => flags, "amber-lsp" => baseline}
     actual = minecart.merge(cli)

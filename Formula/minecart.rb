@@ -35,7 +35,9 @@ class Minecart < Formula
     # baseline CPU: crystal-alpha otherwise tunes code for the build machine
     # (crimson-knight/crystal#125), and an x86_64 bottle built on a runner with AVX-512
     # stopped with SIGILL elsewhere. Beryl still picks faster paths at run time.
-    if build.bottle?
+    # A Linux source build gets the same baseline (amberframework/homebrew-amber_cli#35):
+    # host tuning on some hosted ubuntu-latest machines produced an instruction the CPU refused.
+    if build.bottle? || OS.linux?
       # Mica's inlined CRC32 path in Minecart falls outside the Linux Armv8.0
       # dispatch proof on incremental-11. Use its portable kernels on that target.
       options = "--mcpu #{bottle_baseline_cpu}"
