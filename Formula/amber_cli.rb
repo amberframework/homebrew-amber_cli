@@ -42,7 +42,16 @@ class AmberCli < Formula
     # A Linux source build gets the same baseline (#35): crystal-alpha's host detection
     # on some hosted ubuntu-latest machines enabled an instruction the CPU then refused,
     # and amber exited with Illegal instruction (132). A macOS source build keeps host tuning.
-    ENV["CRYSTAL_OPTS"] = "--mcpu #{bottle_baseline_cpu}" if baseline_cpu_build?
+    if baseline_cpu_build?
+      cpu = if OS.mac?
+        "apple-m1"
+      elsif Hardware::CPU.arm?
+        "generic"
+      else
+        "x86-64"
+      end
+      ENV["CRYSTAL_OPTS"] = "--mcpu #{cpu}"
+    end
     # The source archive has no git checkout, so the formula names the commit amber-lsp reports.
     ENV["AMBER_CLI_BUILD_COMMIT"] = "673306f9c9bf"
     # --frozen installs exactly shard.lock and verifies each shard's SHA-256 checksum.
@@ -93,16 +102,6 @@ class AmberCli < Formula
     build.bottle? || OS.linux?
   end
 
-  def bottle_baseline_cpu
-    if OS.mac?
-      "apple-m1"
-    elsif Hardware::CPU.arm?
-      "generic"
-    else
-      "x86-64"
-    end
-  end
-
   def crystal_alpha
     formula_opt_bin("crimson-knight/agent-crystal/agent-crystal")/"crystal-alpha"
   end
@@ -113,7 +112,7 @@ class AmberCli < Formula
     assert_match "Amber CLI v2.0.27", shell_output("#{bin}/amber --version")
     assert_equal "amber-lsp 1.0.0 (amber_cli 2.0.27, commit 673306f9c9bf)\n",
                  shell_output("#{bin}/amber-lsp --version")
-    assert_match "Minecart 2025.11.25.10", shell_output("#{formula_opt_bin("minecart")}/minecart --version")
+    assert_match "Minecart 2025.11.25.11", shell_output("#{formula_opt_bin("minecart")}/minecart --version")
     checksum_path = pkgshare/"checksums.txt"
     amber_lsp_sha256 = (bin/"amber-lsp").sha256
     assert_equal "#{amber_lsp_sha256}  amber-lsp\n", checksum_path.read
