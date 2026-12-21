@@ -4,7 +4,6 @@ class Minecart < Formula
   url "https://github.com/crimson-knight/shards/releases/download/v2025.11.25.11/minecart-source-2025.11.25.11.tar.gz"
   # Published asset of tag v2025.11.25.11 (commit e12ca03642d55171d9711aaf790d7714e39eb98d,
   # tree 23348e3d848c352e481231b08beb565d8ebebdff): git archive of that commit.
-  version "2025.11.25.11"
   sha256 "b94b6491892d4c1fbfe0d7e2f240e39899a3325668b4f84a6cce828d8bc5b7c4"
   license "Apache-2.0"
 
