@@ -29,9 +29,16 @@ class Minecart < Formula
     # A Linux source build gets the same baseline (amberframework/homebrew-amber_cli#35):
     # host tuning on some hosted ubuntu-latest machines produced an instruction the CPU refused.
     if build.bottle? || OS.linux?
+      cpu = if OS.mac?
+        "apple-m1"
+      elsif Hardware::CPU.arm?
+        "generic"
+      else
+        "x86-64"
+      end
       # Mica's inlined CRC32 path in Minecart falls outside the Linux Armv8.0
       # dispatch proof on incremental-11. Use its portable kernels on that target.
-      options = "--mcpu #{bottle_baseline_cpu}"
+      options = "--mcpu #{cpu}"
       options += " -Dmica_generic_kernels" if OS.linux? && Hardware::CPU.arm?
       ENV["CRYSTAL_OPTS"] = options
     end
@@ -40,16 +47,6 @@ class Minecart < Formula
     # Minecart runs $CRYSTAL, so each command defaults it to the AgentC compiler.
     %w[minecart shards-alpha].each do |command_name|
       (bin/command_name).write_env_script libexec/command_name, CRYSTAL: "${CRYSTAL:-#{crystal_alpha}}"
-    end
-  end
-
-  def bottle_baseline_cpu
-    if OS.mac?
-      "apple-m1"
-    elsif Hardware::CPU.arm?
-      "generic"
-    else
-      "x86-64"
     end
   end
 
@@ -72,8 +69,8 @@ class Minecart < Formula
     else
       list_of_lines = shell_output("ldd #{libexec}/minecart").lines
       list_of_libraries = list_of_lines.map { |line| File.basename(line.strip.split.first) }
-      operating_system_library = /\A(linux-vdso\.so|libc\.so|libm\.so|libgcc_s\.so|libpthread\.so|libdl\.so|ld-linux|ld\.so)/
-      assert_empty list_of_libraries.grep_v(operating_system_library)
+      system_library = /\A(linux-vdso\.so|libc\.so|libm\.so|libgcc_s\.so|libpthread\.so|libdl\.so|ld-linux|ld\.so)/
+      assert_empty list_of_libraries.grep_v(system_library)
     end
 
     # A shard that requires a Crystal version makes Minecart ask the compiler for its own.
