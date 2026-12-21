@@ -10,10 +10,10 @@ class AmberCli < Formula
 
   bottle do
     root_url "https://github.com/amberframework/homebrew-amber_cli/releases/download/amber_cli-2.0.27_1"
-    rebuild 2
-    sha256               arm64_tahoe:  "a0427b086ea6aa2c5b5b8bf94f879db008b38b66d2e695873957a3df7359861a"
-    sha256 cellar: :any, arm64_linux:  "60e469957b09b792301434a1f014e99a7ee95ffb0f9c8ff2f1ca7b7ea6ed8f20"
-    sha256 cellar: :any, x86_64_linux: "70bbac99fe826f8f45ec2ec2688861d5f0b4d0bec7eface9ca40ae1966477901"
+    rebuild 3
+    sha256               arm64_tahoe:  "3c0f9023d39e6145000a8c779c09236d1e8014a1f7f2ec0df40fdba8c8631e11"
+    sha256 cellar: :any, arm64_linux:  "ee71c684b151750d2f10b485ea0da46788e8d96feb9ffcaa7000ede6214feaf9"
+    sha256 cellar: :any, x86_64_linux: "d3b27c7a715d42686dec2e87b8cf4a6597e241eff35ed336e02bae31a0a7175f"
   end
 
   # amber and amber-lsp build with the AgentC compiler, and amber-lsp runs it to index projects.
