@@ -6,6 +6,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   install-smoke:
     name: Install Smoke Test (${{ matrix.os }})
