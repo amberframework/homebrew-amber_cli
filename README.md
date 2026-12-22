@@ -29,7 +29,7 @@ that the onboarding guide also uses, and the `&&` chain stops before the
 install if a fetch or checkout fails; installing from the moving tip of a tap
 leaves the formula revision unpinned.
 
-The formula installs Amber CLI 2.0.27, `amber-lsp`, Minecart 2025.11.25.12, the
+The formula installs Amber CLI 2.0.27, `amber-lsp`, Minecart 2025.11.25.13, the
 AgentC Crystal compiler (`crimson-knight/agent-crystal`, which provides
 `crystal-alpha`), and the PostgreSQL client library.
 On Apple silicon with macOS 26 or later and on Linux (arm64 and x86_64),
@@ -46,7 +46,7 @@ used for the install.
 
 Both source archives are published release assets: Amber CLI
 [v2.0.27](https://github.com/amberframework/amber_cli/releases/tag/v2.0.27) and
-Minecart [v2025.11.25.12](https://github.com/crimson-knight/shards/releases/tag/v2025.11.25.12).
+Minecart [v2025.11.25.13](https://github.com/crimson-knight/shards/releases/tag/v2025.11.25.13).
 Each formula pins its archive's SHA-256, and a mismatch stops the install.
 
 `amber-lsp` and `amber setup:agent` also work in plain Crystal apps and shards;

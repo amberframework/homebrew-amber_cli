@@ -1,19 +1,11 @@
 class Minecart < Formula
   desc "Crystal dependency manager with checksum locks and assistant setup"
   homepage "https://github.com/crimson-knight/shards"
-  url "https://github.com/crimson-knight/shards/releases/download/v2025.11.25.12/minecart-source-2025.11.25.12.tar.gz"
-  # Published asset of tag v2025.11.25.12 (commit be41c11662cf1626e8a8b044478fd5b79998c270,
-  # tree 7af5f083df25953468c5f76b05142bbe80b96a75): git archive of that commit.
-  sha256 "45b75e4f5433c657217b2201a7e80c2e0f44a120836dcba720396483d1853582"
+  url "https://github.com/crimson-knight/shards/releases/download/v2025.11.25.13/minecart-source-2025.11.25.13.tar.gz"
+  # Published asset of tag v2025.11.25.13 (commit 38ba09baa35a82d67917a6d611e2d56915827068,
+  # tree b032c37f005046db95017626398cc3378aa6dc0c): git archive of that commit.
+  sha256 "fb15430888d62e8b8cbea05af2e8de76f8911c367510d7ac72b81d1024d96301"
   license "Apache-2.0"
-
-  bottle do
-    root_url "https://github.com/amberframework/homebrew-amber_cli/releases/download/minecart-2025.11.25.12"
-    rebuild 1
-    sha256 cellar: :any_skip_relocation, arm64_tahoe:  "eea006bdba73ea824b55ad48ec38bde06a7b69c5f7e4751f756a0c5068fc2503"
-    sha256 cellar: :any,                 arm64_linux:  "75697179c9e8dfd48ddd18ec64c6ce30634558cb41031c02a3636829df637d11"
-    sha256 cellar: :any,                 x86_64_linux: "3babe65a6e8669611d0fe44b67eba6c8b5ee87b51b891eb1a9103aa316166fdb"
-  end
 
   # Minecart builds with the AgentC compiler and runs it to read the Crystal
   # version and to build shard executables. Its Mica and Beryl stand in for
@@ -65,8 +57,8 @@ class Minecart < Formula
     # Homebrew can hand the test a $PWD it may not read, and Crystal's Dir.current stops on it.
     ENV["PWD"] = testpath.to_s
     ENV["SHARDS_CACHE_PATH"] = (testpath/"cache").to_s
-    assert_match "Minecart 2025.11.25.12", shell_output("#{bin}/minecart --version")
-    assert_match "Minecart 2025.11.25.12", shell_output("#{bin}/shards-alpha --version 2>&1")
+    assert_match "Minecart 2025.11.25.13", shell_output("#{bin}/minecart --version")
+    assert_match "Minecart 2025.11.25.13", shell_output("#{bin}/shards-alpha --version 2>&1")
 
     # Minecart links the operating system's own libraries and nothing else.
     if OS.mac?
