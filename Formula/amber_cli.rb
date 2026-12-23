@@ -56,6 +56,10 @@ class AmberCli < Formula
     # amber-lsp's existing kernels and use portable Mica kernels for amber.
     cli_flags = ["-Dwithout_openssl", "--release"]
     cli_flags << "-Dmica_generic_kernels" if baseline_cpu_build? && OS.linux? && Hardware::CPU.arm?
+    # On x86_64 Linux the CPU floor scan cannot follow the processor check in front of
+    # Grant's BMI2 varint reader through every inlined caller in 2.0.30. amber runs
+    # migrations on Grant's engine, so use its portable kernels, which give the same results.
+    cli_flags << "-Dgrant_generic_kernels" if baseline_cpu_build? && OS.linux? && Hardware::CPU.intel?
     system crystal_alpha, "build", "src/amber_cli.cr", *cli_flags, "-o", "amber"
     system crystal_alpha, "build", "src/amber_lsp.cr", "-Dwithout_openssl", "--release", "-o", "amber-lsp"
     bin.install "amber", "amber-lsp"
