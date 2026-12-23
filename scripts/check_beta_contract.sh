@@ -5,10 +5,9 @@ grep -F 'brew trust --tap amberframework/amber_cli' .github/workflows/validate-i
 grep -F 'brew install amberframework/amber_cli/amber_cli' .github/workflows/validate-install.yml
 
 # Homebrew 7 loads formulae from non-official taps only after they are trusted,
-# so the README taps both taps, trusts the three formulae, and pins both taps
-# to audited commits before installing, with the pin and install steps chained
-# by && so a failed fetch or checkout stops the install. Each line must appear
-# whole and in this order.
+# so the README taps both taps, trusts the three formulae, then installs. The
+# formulae pin each release and checksum, so the README names no tap commit that
+# could grow old. Each line must appear whole and in this order.
 # require_ordered_lines comes from scripts/ordered_lines.sh; run its boundary
 # cases first so a broken matcher cannot pass the docs.
 "$(dirname "$0")/ordered_lines_test.sh"
@@ -17,11 +16,11 @@ require_ordered_lines README.md \
   'brew tap crimson-knight/agent-crystal' \
   'brew tap amberframework/amber_cli' \
   'brew trust --formula crimson-knight/agent-crystal/agent-crystal amberframework/amber_cli/minecart amberframework/amber_cli/amber_cli' \
-  'git -C "$(brew --repo crimson-knight/agent-crystal)" fetch origin &&' \
-  'git -C "$(brew --repo crimson-knight/agent-crystal)" checkout --detach 0f9253ae5b38c046ae06eebb09461812cb59d69a &&' \
-  'git -C "$(brew --repo amberframework/amber_cli)" fetch origin &&' \
-  'git -C "$(brew --repo amberframework/amber_cli)" checkout --detach 3514efee814ac622976c8e722f364cc6566f9760 &&' \
-  'HOMEBREW_NO_AUTO_UPDATE=1 brew install amberframework/amber_cli/amber_cli'
+  'brew install amberframework/amber_cli/amber_cli'
+if grep -nE '(checkout|reset|switch).*[0-9a-f]{40}' README.md; then
+  echo "README.md pins a tap commit; the install steps use the released packages" >&2
+  exit 1
+fi
 grep -F 'depends_on "minecart"' Formula/amber_cli.rb
 grep -F 'depends_on "crimson-knight/agent-crystal/agent-crystal"' Formula/amber_cli.rb Formula/minecart.rb
 if grep -F 'depends_on "crystal"' Formula/amber_cli.rb Formula/minecart.rb; then exit 1; fi
