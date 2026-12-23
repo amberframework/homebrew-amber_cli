@@ -33,7 +33,7 @@ class Formula
     abort "Unexpected build" unless command == crystal_alpha && args.first == "build"
 
     @options ||= {}
-    @options[args.last] = [ENV["CRYSTAL_OPTS"], *args.grep(/^-Dmica/)].compact.join(" ")
+    @options[args.last] = [ENV["CRYSTAL_OPTS"], *args.grep(/^-D(mica|grant)_/)].compact.join(" ")
     throw :build, @options if args.last == "amber-lsp"
   end
 end
@@ -52,6 +52,10 @@ module Hardware
   module CPU
     def self.arm?
       ENV.fetch("TEST_ARCH") == "arm64"
+    end
+
+    def self.intel?
+      ENV.fetch("TEST_ARCH") == "x86_64"
     end
   end
 end
@@ -76,7 +80,9 @@ targets.each do |(os, arch), cpu|
     baseline = build == "bottle" || os == "linux" ? cpu : ""
     portable = os == "linux" && arch == "arm64"
     flags = portable ? "#{cpu} -Dmica_generic_kernels" : baseline
-    expected = {"minecart" => flags.empty? ? nil : flags, "amber" => flags, "amber-lsp" => baseline}
+    # Only amber carries Grant's SQLite engine; on x86_64 Linux it uses the portable reader.
+    amber_flags = os == "linux" && arch == "x86_64" ? "#{cpu} -Dgrant_generic_kernels" : flags
+    expected = {"minecart" => flags.empty? ? nil : flags, "amber" => amber_flags, "amber-lsp" => baseline}
     actual = minecart.merge(cli)
     abort "#{os} #{arch} #{build}: expected #{expected.inspect}, got #{actual.inspect}" unless expected == actual
     puts "PASS #{os} #{arch} #{build}"
