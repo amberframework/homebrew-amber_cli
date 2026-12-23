@@ -7,7 +7,7 @@
 require_only_recovery_git_commands() {
   local doc="$1"
   local others
-  others="$(grep -nE '(^|[^[:alnum:]_./-])git([[:space:]]|\\?$)' "$doc" | grep -vxF \
+  others="$(grep -nE '(^|[^[:alnum:]_.-])git(["[:space:]]|\\?$)' "$doc" | grep -vxF \
     -e "$(grep -nxF 'git -C "$(brew --repo crimson-knight/agent-crystal)" checkout main' "$doc")" \
     -e "$(grep -nxF 'git -C "$(brew --repo amberframework/amber_cli)" checkout main' "$doc")")" || true
   if [ -n "$others" ]; then

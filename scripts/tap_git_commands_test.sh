@@ -38,4 +38,7 @@ refuses '1:git \' 'git \' "  -C tap checkout $full"
 refuses '1:git' 'git'
 refuses "1:  $cli && echo" "  $cli && echo"
 refuses "1:cd tap && git checkout $full" "cd tap && git checkout $full"
+for program in /usr/bin/git ./git '"git"' '"/usr/bin/git"' 'command git'; do
+  refuses "2:${tap/#git/$program} checkout --detach 3514efee" "$cli" "${tap/#git/$program} checkout --detach 3514efee"
+done
 echo "tap git command checks passed"
