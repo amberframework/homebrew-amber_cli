@@ -115,7 +115,7 @@ class AmberCli < Formula
     assert_match "Amber CLI v2.0.30", shell_output("#{bin}/amber --version")
     assert_equal "amber-lsp 1.0.0 (amber_cli 2.0.30, commit 88b6e109bc85)\n",
                  shell_output("#{bin}/amber-lsp --version")
-    assert_match "Minecart 2025.11.25.13", shell_output("#{formula_opt_bin("minecart")}/minecart --version")
+    assert_match "Minecart 2025.11.25.14", shell_output("#{formula_opt_bin("minecart")}/minecart --version")
     checksum_path = pkgshare/"checksums.txt"
     amber_lsp_sha256 = (bin/"amber-lsp").sha256
     assert_equal "#{amber_lsp_sha256}  amber-lsp\n", checksum_path.read
