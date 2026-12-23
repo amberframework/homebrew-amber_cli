@@ -17,10 +17,9 @@ require_ordered_lines README.md \
   'brew tap amberframework/amber_cli' \
   'brew trust --formula crimson-knight/agent-crystal/agent-crystal amberframework/amber_cli/minecart amberframework/amber_cli/amber_cli' \
   'brew install amberframework/amber_cli/amber_cli'
-if grep -nE '(checkout|reset|switch).*[0-9a-f]{40}' README.md; then
-  echo "README.md pins a tap commit; the install steps use the released packages" >&2
-  exit 1
-fi
+"$(dirname "$0")/tap_git_commands_test.sh"
+. "$(dirname "$0")/tap_git_commands.sh"
+require_only_recovery_git_commands README.md
 grep -F 'depends_on "minecart"' Formula/amber_cli.rb
 grep -F 'depends_on "crimson-knight/agent-crystal/agent-crystal"' Formula/amber_cli.rb Formula/minecart.rb
 if grep -F 'depends_on "crystal"' Formula/amber_cli.rb Formula/minecart.rb; then exit 1; fi
