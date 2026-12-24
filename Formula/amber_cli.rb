@@ -1,19 +1,11 @@
 class AmberCli < Formula
   desc "Command-line tool and LSP for the Amber web framework (Crystal)"
   homepage "https://amberframework.org"
-  url "https://github.com/amberframework/amber_cli/releases/download/v2.0.30/amber_cli-source-2.0.30.tar.gz"
-  # Published asset of CLI tag v2.0.30 (commit 88b6e109bc85d94ab61aadf9880e072499845ae4);
+  url "https://github.com/amberframework/amber_cli/releases/download/v2.0.31/amber_cli-source-2.0.31.tar.gz"
+  # Published asset of CLI tag v2.0.31 (commit c3e35ffdf0d9b3286d5078fd499a817174202291);
   # its contents equal that tree.
-  sha256 "fb3afef125e5ae8ec3c171f53bb987970f76c09e710c6173a42c137cc578561e"
+  sha256 "96d9a5440497d762f4a3e1d024f559e909fc907397bb9cfa7d35014a0309ec59"
   license "MIT"
-
-  bottle do
-    root_url "https://github.com/amberframework/homebrew-amber_cli/releases/download/amber_cli-2.0.30"
-    rebuild 2
-    sha256 arm64_tahoe:  "1af6aa533660c656388ef3fc6b3501ccdb564ea60715c63720e6e665b49bdf46"
-    sha256 arm64_linux:  "6739ad5f62d08d2da61b52f28c042859c366c84f458daeb2ba495a74a7060695"
-    sha256 x86_64_linux: "9a9fbbe892d2b32c8db3165dfcf5eb7ce4e4827e4ff0cad68bd101edc05231e7"
-  end
 
   # amber and amber-lsp build with the AgentC compiler, and amber-lsp runs it to index projects.
   # Built with agent-crystal 1.22.3-incremental-11 (tap commit bdd8c299845d).
@@ -52,7 +44,7 @@ class AmberCli < Formula
       ENV["CRYSTAL_OPTS"] = "--mcpu #{cpu}"
     end
     # The source archive has no git checkout, so the formula names the commit amber-lsp reports.
-    ENV["AMBER_CLI_BUILD_COMMIT"] = "88b6e109bc85"
+    ENV["AMBER_CLI_BUILD_COMMIT"] = "c3e35ffdf0d9"
     # --frozen installs exactly shard.lock and verifies each shard's SHA-256 checksum.
     system "minecart", "install", "--frozen", "--production", "--skip-ai-docs",
            "--skip-postinstall", "--skip-executables"
@@ -65,7 +57,7 @@ class AmberCli < Formula
     cli_flags = ["-Dwithout_openssl", "--release"]
     cli_flags << "-Dmica_generic_kernels" if baseline_cpu_build? && OS.linux? && Hardware::CPU.arm?
     # On x86_64 Linux, Grant's BMI2 varint reader runs behind a processor flag that the
-    # compiler writes at three places in 2.0.30; the CPU floor scan accepts one. Use
+    # compiler writes at three places since 2.0.30; the CPU floor scan accepts one. Use
     # Grant's portable kernels for amber there, which give the same results.
     cli_flags << "-Dgrant_generic_kernels" if baseline_cpu_build? && OS.linux? && Hardware::CPU.intel?
     system crystal_alpha, "build", "src/amber_cli.cr", *cli_flags, "-o", "amber"
@@ -112,8 +104,8 @@ class AmberCli < Formula
   test do
     # Same $PWD reset as install: the test sandbox denies the same folders.
     ENV["PWD"] = testpath.to_s
-    assert_match "Amber CLI v2.0.30", shell_output("#{bin}/amber --version")
-    assert_equal "amber-lsp 1.0.0 (amber_cli 2.0.30, commit 88b6e109bc85)\n",
+    assert_match "Amber CLI v2.0.31", shell_output("#{bin}/amber --version")
+    assert_equal "amber-lsp 1.0.0 (amber_cli 2.0.31, commit c3e35ffdf0d9)\n",
                  shell_output("#{bin}/amber-lsp --version")
     assert_match "Minecart 2025.11.25.14", shell_output("#{formula_opt_bin("minecart")}/minecart --version")
     checksum_path = pkgshare/"checksums.txt"
@@ -127,7 +119,7 @@ class AmberCli < Formula
     shard = (testpath/"brew_test_app"/"shard.yml").read
     policy = (testpath/"brew_test_app"/".minecart-policy.yml").read
     assert_match "commit: f8f542f406798c284e12acdf111b27d18887844a # v2.0.0-beta.24", shard
-    assert_match "commit: db6cea351c9b2a7df5821911f035f8bbea3f7ffa # v0.32.2", shard
+    assert_match "commit: 1fddc9ec90276841046c1018e082a76b46e933fc # v0.32.4", shard
     assert_match "commit: 40e1f534c3dbc9eb98d4afc86b6e839d5513b8ea # v0.44.2", shard
     assert_match "require_exact: true", policy
 
