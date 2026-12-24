@@ -24,7 +24,7 @@ The trust line lets Homebrew load the compiler and Minecart formulae that
 its source archive and of each bottle, and Homebrew stops when a download
 doesn't match.
 
-The formula installs Amber CLI 2.0.30, `amber-lsp`, Minecart 2025.11.25.14, the
+The formula installs Amber CLI 2.0.31, `amber-lsp`, Minecart 2025.11.25.14, the
 AgentC Crystal compiler (`crimson-knight/agent-crystal`, which provides
 `crystal-alpha`), and the PostgreSQL client library.
 On Apple silicon with macOS 26 or later and on Linux (arm64 and x86_64),
@@ -38,7 +38,7 @@ hooks can verify the binary. Homebrew core dependencies are resolved by the
 installed core catalog. `brew trust` authorizes loading the formulae.
 
 Both source archives are published release assets: Amber CLI
-[v2.0.30](https://github.com/amberframework/amber_cli/releases/tag/v2.0.30) and
+[v2.0.31](https://github.com/amberframework/amber_cli/releases/tag/v2.0.31) and
 Minecart [v2025.11.25.14](https://github.com/crimson-knight/shards/releases/tag/v2025.11.25.14).
 Each formula pins its archive's SHA-256, and a mismatch stops the install.
 
