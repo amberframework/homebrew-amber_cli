@@ -1,19 +1,11 @@
 class AmberCli < Formula
   desc "Command-line tool and LSP for the Amber web framework (Crystal)"
   homepage "https://amberframework.org"
-  url "https://github.com/amberframework/amber_cli/releases/download/v2.0.31/amber_cli-source-2.0.31.tar.gz"
-  # Published asset of CLI tag v2.0.31 (commit c3e35ffdf0d9b3286d5078fd499a817174202291);
+  url "https://github.com/amberframework/amber_cli/releases/download/v2.0.32/amber_cli-source-2.0.32.tar.gz"
+  # Published asset of CLI tag v2.0.32 (commit be0111fe621be541ff9e8e38b11c953f2793ed6a);
   # its contents equal that tree.
-  sha256 "96d9a5440497d762f4a3e1d024f559e909fc907397bb9cfa7d35014a0309ec59"
+  sha256 "5f657298b681d1466e53f88d3f98b2ec9bfaad13010b99b9a58e49cf8bc87b80"
   license "MIT"
-
-  bottle do
-    root_url "https://github.com/amberframework/homebrew-amber_cli/releases/download/amber_cli-2.0.31"
-    rebuild 1
-    sha256 arm64_tahoe:  "8f49032edfaa3be796707fc9a4c2339ba2f07094bf12070d4376f8f47f823a5c"
-    sha256 arm64_linux:  "e6566c18de3ea3310f8d6f7ad45c54a80dc647919da5fc174f837cdb46961ce2"
-    sha256 x86_64_linux: "6eb7cf36807c040c735cab54d4e9a4a19c5ddeefe067ea08df14ed087ea60452"
-  end
 
   # amber and amber-lsp build with the AgentC compiler, and amber-lsp runs it to index projects.
   # Built with agent-crystal 1.22.3-incremental-11 (tap commit bdd8c299845d).
@@ -52,7 +44,7 @@ class AmberCli < Formula
       ENV["CRYSTAL_OPTS"] = "--mcpu #{cpu}"
     end
     # The source archive has no git checkout, so the formula names the commit amber-lsp reports.
-    ENV["AMBER_CLI_BUILD_COMMIT"] = "c3e35ffdf0d9"
+    ENV["AMBER_CLI_BUILD_COMMIT"] = "be0111fe621b"
     # --frozen installs exactly shard.lock and verifies each shard's SHA-256 checksum.
     system "minecart", "install", "--frozen", "--production", "--skip-ai-docs",
            "--skip-postinstall", "--skip-executables"
@@ -112,8 +104,8 @@ class AmberCli < Formula
   test do
     # Same $PWD reset as install: the test sandbox denies the same folders.
     ENV["PWD"] = testpath.to_s
-    assert_match "Amber CLI v2.0.31", shell_output("#{bin}/amber --version")
-    assert_equal "amber-lsp 1.0.0 (amber_cli 2.0.31, commit c3e35ffdf0d9)\n",
+    assert_match "Amber CLI v2.0.32", shell_output("#{bin}/amber --version")
+    assert_equal "amber-lsp 1.0.0 (amber_cli 2.0.32, commit be0111fe621b)\n",
                  shell_output("#{bin}/amber-lsp --version")
     assert_match "Minecart 2025.11.25.14", shell_output("#{formula_opt_bin("minecart")}/minecart --version")
     checksum_path = pkgshare/"checksums.txt"
@@ -126,7 +118,7 @@ class AmberCli < Formula
     system bin/"amber", "new", "brew_test_app", "--type", "web", "-y", "--no-deps"
     shard = (testpath/"brew_test_app"/"shard.yml").read
     policy = (testpath/"brew_test_app"/".minecart-policy.yml").read
-    assert_match "commit: f8f542f406798c284e12acdf111b27d18887844a # v2.0.0-beta.24", shard
+    assert_match "commit: 2ed73c3edef6b22f0e4c5fabeaa21948f5f79c48 # v2.0.0-beta.25", shard
     assert_match "commit: 1fddc9ec90276841046c1018e082a76b46e933fc # v0.32.4", shard
     assert_match "commit: 40e1f534c3dbc9eb98d4afc86b6e839d5513b8ea # v0.44.2", shard
     assert_match "require_exact: true", policy
